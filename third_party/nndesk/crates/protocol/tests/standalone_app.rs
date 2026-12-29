@@ -113,7 +113,7 @@ fn standalone_messages_round_trip() {
     }
     assert!(try_decode_control_frame_tolerant(&[0, 0, 0, 1, 56]).is_err());
     assert_eq!(
-        try_decode_control_frame_tolerant(&[0, 0, 0, 1, 76]).unwrap(),
+        try_decode_control_frame_tolerant(&[0, 0, 0, 1, 77]).unwrap(),
         Some((None, 5))
     );
 }
