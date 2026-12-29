@@ -20,7 +20,6 @@ window.__ModuleLoader__.load({
         summaryReady: 'Bridge is on. {phones} paired phone(s).',
         summaryOff: 'Bridge is off. Open the configuration center to pair a phone.',
         openConfig: 'Open configuration center',
-        openTab: 'Open in new tab',
         modalTitle: 'DSH Pocket configuration center',
         close: 'Close',
         statusReady: 'Bridge is on and the endpoint is ready.',
@@ -33,7 +32,6 @@ window.__ModuleLoader__.load({
         summaryReady: '桥接已开启，已绑定 {phones} 台手机。',
         summaryOff: '桥接已关闭。打开配置中心开始配对手机。',
         openConfig: '打开配置中心',
-        openTab: '在新标签打开',
         modalTitle: 'DSH Pocket 配置中心',
         close: '关闭',
         statusReady: '桥接已开启，端点身份已就绪。',
@@ -51,30 +49,88 @@ window.__ModuleLoader__.load({
       .dsh-pocket-launcher__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
       .dsh-pocket-launcher__open { min-height: 44px; padding: 9px 18px; border: 1px solid var(--dsw-alias-brand-primary); border-radius: 8px; background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); font: inherit; font-weight: 600; cursor: pointer; }
       .dsh-pocket-launcher__open:hover { filter: brightness(1.08); }
-      .dsh-pocket-launcher__link { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 12px; border-radius: 8px; color: var(--dsw-alias-brand-primary); font-weight: 500; text-decoration: none; }
-      .dsh-pocket-launcher__link:hover { background: var(--dsw-alias-bg-layer-2); }
-      .dsh-pocket-launcher__open:focus-visible, .dsh-pocket-launcher__link:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+      .dsh-pocket-launcher__open:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
     `
+
+    const dialogStyles = `
+      .dsh-pocket-config-dialog { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; }
+      .dsh-pocket-config-dialog__mask { position: absolute; inset: 0; background: var(--dsw-alias-bg-mask-1); backdrop-filter: var(--dsw-mask-blur); }
+      .dsh-pocket-config-dialog__card { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(1200px, 100%); height: min(860px, 100%); overflow: hidden; border-radius: var(--dsw-radius-panel); background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent); }
+      .dsh-pocket-config-dialog__head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 12px 20px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
+      .dsh-pocket-config-dialog__title { margin: 0; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--dsw-alias-label-primary); }
+      .dsh-pocket-config-dialog__close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border: none; border-radius: var(--dsw-radius-sm); background: transparent; color: var(--dsw-alias-label-secondary); font-size: 22px; line-height: 1; cursor: pointer; }
+      .dsh-pocket-config-dialog__close:hover { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-pocket-config-dialog__close:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+      .dsh-pocket-config-dialog__frame { flex: 1 1 auto; display: block; width: 100%; min-height: 0; border: 0; background: var(--dsw-alias-bg-layer-1); }
+    `
+
+    /** 配置中心弹层的开关与关闭次数；设置页卡片据此在弹层关闭后重新读取状态。 */
+    const configDialog = { open: false, generation: 0, listeners: new Set() }
+
+    function setConfigDialogOpen(open) {
+      if (configDialog.open === open) return
+      configDialog.open = open
+      if (!open) configDialog.generation += 1
+      for (const listener of [...configDialog.listeners]) listener()
+    }
+
+    function useConfigDialogState() {
+      const [, setTick] = React.useState(0)
+      React.useEffect(() => {
+        const listener = () => setTick(tick => tick + 1)
+        configDialog.listeners.add(listener)
+        return () => configDialog.listeners.delete(listener)
+      }, [])
+      return configDialog
+    }
 
     function textOf(value) {
       return typeof value === 'function' ? value : key => messages.en[key] || key
     }
 
     /**
-     * 配置中心是独立本地网页。DSH 的页面 CSP 禁止 iframe，直接在当前 WebView 打开，
-     * 系统返回键会沿浏览历史回到会话。
+     * 配置中心在 DSH 页面之上以模态弹层打开，关闭后回到原来的页面位置。
+     * 弹层内容是同源的 /__dsh-pocket/ui 配置中心页。
      */
-    function openConfigCenter(t) {
-      try {
-        const opened = globalThis.open?.(UI_URL, '_blank', 'noopener,noreferrer')
-        if (opened) return
-      } catch {}
-      try { globalThis.location?.assign(UI_URL) } catch {}
+    function ConfigCenterDialog(props) {
+      const t = textOf(props.t)
+      const dialog = useConfigDialogState()
+      React.useEffect(() => {
+        if (!dialog.open) return undefined
+        const onKeyDown = event => { if (event.key === 'Escape') setConfigDialogOpen(false) }
+        const onMessage = event => { if (event.data === 'dsh-pocket:close') setConfigDialogOpen(false) }
+        globalThis.addEventListener?.('keydown', onKeyDown)
+        globalThis.addEventListener?.('message', onMessage)
+        return () => {
+          globalThis.removeEventListener?.('keydown', onKeyDown)
+          globalThis.removeEventListener?.('message', onMessage)
+        }
+      }, [dialog.open])
+      if (!dialog.open) return null
+      return h('div', { className: 'dsh-pocket-config-dialog' },
+        h('style', null, dialogStyles),
+        h('div', { className: 'dsh-pocket-config-dialog__mask', 'aria-hidden': 'true', onClick: () => setConfigDialogOpen(false) }),
+        h('div', { className: 'dsh-pocket-config-dialog__card', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('modalTitle') },
+          h('div', { className: 'dsh-pocket-config-dialog__head' },
+            h('h2', { className: 'dsh-pocket-config-dialog__title' }, t('modalTitle')),
+            h('button', {
+              type: 'button',
+              className: 'dsh-pocket-config-dialog__close',
+              'aria-label': t('close'),
+              title: t('close'),
+              autoFocus: true,
+              onClick: () => setConfigDialogOpen(false),
+            }, '×'),
+          ),
+          h('iframe', { className: 'dsh-pocket-config-dialog__frame', src: UI_URL, title: t('modalTitle') }),
+        ),
+      )
     }
 
     function SummaryCard(props) {
       const t = textOf(props.t)
       const [info, setInfo] = React.useState(null)
+      const dialog = useConfigDialogState()
       React.useEffect(() => {
         let alive = true
         fetch('/__dsh-pocket/config', { credentials: 'same-origin', headers: { accept: 'application/json' } })
@@ -82,7 +138,7 @@ window.__ModuleLoader__.load({
           .then(data => { if (alive && data) setInfo(data) })
           .catch(() => {})
         return () => { alive = false }
-      }, [])
+      }, [dialog.generation])
       const enabled = info?.status?.enabled === true
       const phones = Array.isArray(info?.status?.phones) ? info.status.phones.length : 0
       const description = info
@@ -103,14 +159,8 @@ window.__ModuleLoader__.load({
               type: 'button',
               className: 'dsh-pocket-launcher__open',
               'data-config-fields': CONFIG_FIELDS.join(','),
-              onClick: () => openConfigCenter(t),
+              onClick: () => setConfigDialogOpen(true),
             }, t('openConfig')),
-            h('a', {
-              href: UI_URL,
-              target: '_blank',
-              rel: 'noopener noreferrer',
-              className: 'dsh-pocket-launcher__link',
-            }, t('openTab')),
           ),
         ),
       )
@@ -133,6 +183,12 @@ window.__ModuleLoader__.load({
           label: () => ctx.locale.bind('dshPocketBridge')('nav'),
           locale: 'dshPocketBridge',
         }, SummaryCard))
+        ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+          name: 'shell.overlay',
+          id: 'dsh-pocket-config-dialog',
+          order: 100,
+          locale: 'dshPocketBridge',
+        }, ConfigCenterDialog))
       },
     }
   },

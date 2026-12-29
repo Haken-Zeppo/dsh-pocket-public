@@ -52,16 +52,17 @@ test('the saved payload fields cover the host config owned by the configuration 
   }
 })
 
-test('launcher opens the local configuration page and offers a new-tab link', () => {
+test('launcher opens the configuration center in an in-page dialog with a close control', () => {
   assert.equal(client.UI_URL, '/__dsh-pocket/ui')
-  assert.ok(source.includes('href: UI_URL'))
-  assert.ok(source.includes('globalThis.open?.(UI_URL'))
-  assert.ok(source.includes('location?.assign(UI_URL)'))
+  assert.ok(source.includes("name: 'shell.overlay'"))
+  assert.ok(source.includes('setConfigDialogOpen(true)'))
+  assert.ok(source.includes('dsh-pocket-config-dialog__close'))
+  assert.ok(source.includes("h('iframe'"))
   assert.ok(source.includes('dsh-pocket-launcher__open'))
   assert.ok(!source.includes('dsh-pocket-account-user'))
   assert.ok(!source.includes('dsh-pocket-account-password'))
   assert.ok(!source.includes('dsh-pocket-show-qr'))
-  assert.ok(!source.includes('<iframe'), 'CSP forbids same-origin iframe; use local page navigation')
+  assert.ok(!source.includes('location?.assign(UI_URL)'), 'whole-page navigation must not replace the DSH page')
 })
 
 test('settings section and plugin row inject the configuration center', () => {
@@ -104,17 +105,19 @@ test('settings section and plugin row inject the configuration center', () => {
   }
   module.apply(ctx)
 
-  assert.deepEqual(injections, ['plugins.row.config', 'settings.section'])
+  assert.deepEqual(injections, ['plugins.row.config', 'settings.section', 'shell.overlay'])
   const section = registered.find(item => item.options.name === 'settings.section')
   assert.equal(section.options.id, 'dsh-pocket')
   assert.equal(section.options.locale, 'dshPocketBridge')
   assert.equal(typeof section.options.label, 'function')
   assert.equal(section.options.label(), 'nav')
+  const dialog = registered.find(item => item.options.name === 'shell.overlay')
+  assert.equal(dialog.options.id, 'dsh-pocket-config-dialog')
 })
 
 test('launcher messages exist in both locales', () => {
   for (const lang of ['en', 'zh']) {
-    for (const key of ['nav', 'summary', 'summaryReady', 'summaryOff', 'cardTitle', 'openConfig', 'openTab', 'modalTitle', 'close', 'statusReady', 'statusOff']) {
+    for (const key of ['nav', 'summary', 'summaryReady', 'summaryOff', 'cardTitle', 'openConfig', 'modalTitle', 'close', 'statusReady', 'statusOff']) {
       assert.ok(typeof client.messages[lang][key] === 'string' && client.messages[lang][key].length > 0, `${lang}.${key}`)
     }
   }
@@ -141,9 +144,11 @@ test('standalone UI wires the pairing, device, and config API contract', () => {
 })
 
 test('configuration page has three sections and loads the served styles and script', () => {
-  for (const needle of ['data-section="pair"', 'data-section="devices"', 'data-section="advanced"', '/__dsh-pocket/ui/styles.css', '/__dsh-pocket/ui/app.js', 'viewport-fit=cover']) {
+  for (const needle of ['data-section="pair"', 'data-section="devices"', 'data-section="advanced"', '/__dsh-pocket/ui/styles.css', '/__dsh-pocket/ui/app.js', 'viewport-fit=cover', 'id="back-to-dsh"']) {
     assert.ok(uiHtml.includes(needle), needle)
   }
+  assert.ok(uiJs.includes('backToDsh'))
+  assert.ok(uiJs.includes('leaveConfigCenter'))
 })
 
 test('configuration stylesheet carries the finesse stamp and accessibility backstops', () => {

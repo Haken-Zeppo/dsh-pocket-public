@@ -6,6 +6,7 @@
       pageTitle: 'DSH Pocket Configuration',
       pageSubtitle: 'Pair phones, manage access, and tune the local bridge',
       skipToContent: 'Skip to main content',
+      backToDsh: 'Back to DSH',
       refresh: 'Refresh',
       navLabel: 'Configuration sections',
       navPair: 'Pairing',
@@ -124,6 +125,7 @@
       pageTitle: 'DSH Pocket 配置中心',
       pageSubtitle: '配对手机、管理目录权限与本机桥接设置',
       skipToContent: '跳到主要内容',
+      backToDsh: '返回 DSH',
       refresh: '刷新',
       navLabel: '配置分区',
       navPair: '配对连接',
@@ -998,9 +1000,23 @@
     }
   }
 
+  /** 从 DSH 页面内导航进来时沿历史返回；直接打开时回到 DSH 首页。 */
+  function leaveConfigCenter() {
+    if (window.history.length > 1) {
+      window.history.back()
+      return
+    }
+    window.location.assign('/')
+  }
+
   function bindEvents() {
     for (const button of document.querySelectorAll('[data-nav]')) {
       button.addEventListener('click', () => switchSection(button.dataset.nav))
+    }
+    const backToDsh = $('back-to-dsh')
+    if (window.top === window) {
+      backToDsh.hidden = false
+      backToDsh.addEventListener('click', () => leaveConfigCenter())
     }
     $('refresh-btn').addEventListener('click', () => {
       void loadConfig({ preserveDraft: true }).catch(error => setNotice('error', `${t('unavailable')} ${error.message || ''}`))
@@ -1062,6 +1078,11 @@
       state.editingPhoneId = null
       state.confirmingUnbindId = null
       renderDevices()
+    })
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape' || window.top === window) return
+      if (state.editingPhoneId || state.confirmingUnbindId) return
+      window.parent.postMessage('dsh-pocket:close', location.origin)
     })
   }
 

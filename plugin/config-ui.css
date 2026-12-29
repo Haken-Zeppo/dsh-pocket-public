@@ -361,6 +361,7 @@ code, .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums;
 }
 .btn--primary:hover:not(:disabled) { background: var(--accent); border-color: var(--accent); filter: brightness(1.08); }
 .btn--ghost { background: transparent; }
+.btn[hidden] { display: none; }
 .btn--danger { border-color: var(--down); background: var(--down); color: var(--on-accent); }
 .btn--danger:hover:not(:disabled) { background: var(--down); border-color: var(--down); filter: brightness(1.06); }
 .btn--sm { min-height: 44px; padding: 6px 11px; font-size: 12px; }
