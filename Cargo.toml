@@ -1,0 +1,120 @@
+# 公开仓库的 workspace 清单：只包含 native 传输层与第三方依赖。
+# 私有仓库另有 android/admin/tools；本文件由 scripts/repo/sync-public.sh 同步到公开仓库根目录。
+# @author kongweiguang (vendored transport crates); DSH Pocket integration authors
+[workspace]
+resolver = "3"
+members = [
+    "native/pocket-net",
+    "native/pocket-mobile",
+    "third_party/nndesk/crates/domain",
+    "third_party/nndesk/crates/protocol",
+    "third_party/nndesk/crates/application",
+    "third_party/nndesk/crates/transport",
+]
+exclude = ["dsh-pocket-relay"]
+
+[workspace.package]
+version = "0.1.31"
+edition = "2024"
+rust-version = "1.98"
+authors = ["kongweiguang"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/kongweiguang/nndesk"
+
+[workspace.dependencies]
+# Vendored transport crates pinned to upstream commit 1219a3ccede648e330a98b5df29a1a064bdb4d97.
+nndesk-domain = { path = "third_party/nndesk/crates/domain", version = "0.1.31" }
+nndesk-protocol = { path = "third_party/nndesk/crates/protocol", version = "0.1.31" }
+nndesk-application = { path = "third_party/nndesk/crates/application", version = "0.1.31" }
+nndesk-transport = { path = "third_party/nndesk/crates/transport", version = "0.1.31" }
+
+anyhow = "1"
+async-trait = "0.1"
+base64 = "0.22"
+blake3 = "1.8"
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+crossbeam-channel = "0.5"
+futures-core = "0.3"
+getrandom = "0.4"
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+postcard = { version = "1.2", features = ["alloc"] }
+raw-window-handle = "0.6"
+regex = "1"
+reqwest = { version = "0.13", default-features = false, features = ["rustls-no-provider"] }
+roxmltree = "0.20"
+rustls = { version = "0.23", default-features = false, features = ["ring"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+smallvec = "1"
+thiserror = "2"
+toml = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+vte = "0.15"
+zeroize = { version = "1", features = ["derive"] }
+
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+tokio-util = { version = "0.7", features = ["io-util", "rt"] }
+
+if-addrs = "0.13"
+iroh = "1.5"
+iroh-mdns-address-lookup = "0.6"
+noq = { version = "1.5", default-features = false, features = ["rustls", "ring", "runtime-tokio"] }
+noq-proto = { version = "1.5", default-features = false }
+rcgen = { version = "0.14", default-features = false, features = ["crypto", "ring"] }
+socket2 = "0.6"
+str0m = { version = "0.26", default-features = false, features = ["rust-crypto"] }
+
+cc = "1"
+cpal = "0.18"
+evdev = "0.13"
+libc = "0.2"
+libloading = "0.8"
+openh264 = "0.9"
+opus1 = "0.3"
+sonora = "0.3"
+sonora-aec3 = "0.3"
+x11rb = { version = "0.13", features = ["shm", "randr", "xfixes", "xtest"] }
+yuvutils-rs = "0.8"
+zbus = { version = "5", default-features = false, features = ["tokio"] }
+
+arboard = "3.7"
+argon2 = { version = "=0.6.0", default-features = false, features = ["alloc", "zeroize"] }
+chacha20poly1305 = "=0.11.0"
+dirs = "7"
+ed25519-dalek = "3.0.0"
+keyring = "=4.2.0"
+portable-pty = "0.9"
+rusqlite = { version = "=0.43.0", features = ["backup", "bundled"] }
+semver = "1.0"
+sha2 = "0.10"
+tempfile = "3"
+tray-icon = { version = "0.27", default-features = false, features = ["ksni"] }
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_System_Threading"] }
+windows-sys = { version = "=0.61.2", features = ["Win32_Foundation"] }
+
+gpui_kit = { package = "gpui-kit", version = "=0.11.0" }
+gpui_pre = { package = "gpui-pre", version = "=0.3.14" }
+gpui_pre_macros = { package = "gpui-pre-macros", version = "=0.3.14" }
+gpui_pre_platform = { package = "gpui-pre-platform", version = "=0.3.14" }
+
+[profile.dev.package.nndesk-protocol]
+opt-level = 3
+[profile.dev.package.noq-proto]
+opt-level = 3
+[profile.dev.package.noq-udp]
+opt-level = 3
+[profile.dev.package.noq]
+opt-level = 3
+[profile.dev.package.iroh]
+opt-level = 3
+
+[patch.crates-io]
+# Windows GNU/LLD PE 导出表不能容纳 iroh 同时声明的 cdylib 导出。这里只用 rlib；
+# 补丁只去掉 crate-type 里的 cdylib，源码来自 crates.io iroh 1.5.0。
+iroh = { path = "third_party/iroh-1.5.0" }
+# mDNS 默认只往系统默认网卡发查询；手机同时有蜂窝和 Wi-Fi 时会选错网卡，
+# 导致同网段主机永远收不到查询。这里改为显式在所有非环回 IPv4 网卡上发。
+iroh-mdns-address-lookup = { path = "third_party/iroh-mdns-address-lookup" }
