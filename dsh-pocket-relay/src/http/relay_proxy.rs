@@ -170,13 +170,18 @@ async fn proxy_upgrade_request(
 
     if upstream_resp.status() == StatusCode::SWITCHING_PROTOCOLS {
         let server_upgrade = hyper::upgrade::on(&mut upstream_resp);
+        let connection_guard = crate::usage_metrics::connection_opened();
         tokio::spawn(async move {
+            let _connection_guard = connection_guard;
             match tokio::try_join!(client_upgrade, server_upgrade) {
                 Ok((client_upgraded, server_upgraded)) => {
                     let mut client_io = TokioIo::new(client_upgraded);
                     let mut server_io = TokioIo::new(server_upgraded);
-                    if let Err(err) = copy_bidirectional(&mut client_io, &mut server_io).await {
-                        debug!(error = %err, "同源 /relay 双向隧道关闭");
+                    match copy_bidirectional(&mut client_io, &mut server_io).await {
+                        Ok((to_server, to_client)) => {
+                            crate::usage_metrics::add_bytes(to_server.saturating_add(to_client));
+                        }
+                        Err(err) => debug!(error = %err, "同源 /relay 双向隧道关闭"),
                     }
                 }
                 Err(err) => {

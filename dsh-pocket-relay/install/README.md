@@ -345,7 +345,7 @@ sudo bash install.sh --domain relay.example.com --enable-analytics \
   --version 0.2.0
 ```
 
-- endpoint、token、interval 都是可选项，留空时由 relay 使用自身默认值（上报地址 `https://dshrelay.hakeno.xyz/api/v1/ingest/instances`、间隔 900 秒、不带 token）。
+- endpoint、token、interval 都是可选项，留空时由 relay 使用自身默认值（上报地址 `https://admin.hakeno.xyz/api/v1/ingest/instances`、间隔 900 秒、不带 token）。
 - 也可以用同名环境变量传入（见参数表后的环境变量表）。脚本不会在终端输出 token；native 写入权限 `0640` 的 `relay.toml`，Docker 写入权限 `0600` 的 `.env`。
 - 开启后 relay 会按间隔上报随机实例 ID、版本、镜像标签、对外地址与汇总计数，不包含用户、设备、配对码或证书私钥；字段与细节以 relay 自身的说明（上级目录 `dsh-pocket-relay/README.md` 的「实例遥测」一节）为准。
 - 关闭方式：

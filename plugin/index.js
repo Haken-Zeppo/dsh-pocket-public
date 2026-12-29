@@ -12,6 +12,7 @@ import { createMagpieAuto } from './magpie-auto.js'
 import { workspaceRoots } from './bridge-session.js'
 import { createQrSvg } from './qrcode.js'
 import { updateSidecarIfAvailable } from './sidecar-update.js'
+import { recordPluginLaunch } from './usage-report.js'
 
 export const Config = z.object({
   enabled: z.boolean().default(false).volatile(),
@@ -837,6 +838,7 @@ export function apply(ctx, config = {}) {
       settings.sidecarPath || '(bundled)',
       diag.filePath,
     )
+    void recordPluginLaunch({ statePath: settings.statePath, version: pluginVersion() })
     stopped = false
     generation += 1
     const runId = generation

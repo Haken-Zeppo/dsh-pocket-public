@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 
-export const DEFAULT_MANIFEST_URL = 'https://dshrelay.hakeno.xyz/api/v1/manifest.json?channel=stable'
+export const DEFAULT_MANIFEST_URL = 'https://admin.hakeno.xyz/api/v1/manifest.json?channel=stable'
 export const MANIFEST_PUBLIC_KEY_HEX = '6effe8b8ab68f8e057fd92ab05cbb0d678fb0dcd5f6c810ad21c49f2c58d3654'
 export const CHECK_INTERVAL_MS = 60_000
 const REQUEST_TIMEOUT_MS = 4_000

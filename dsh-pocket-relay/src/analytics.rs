@@ -150,6 +150,9 @@ async fn run_reporter(client: Client, settings: ReporterSettings, data_dir: Path
 
         let mut report = settings.base.clone();
         report.instance_id = id.to_owned();
+        let (active_connections, bytes) = crate::usage_metrics::snapshot();
+        report.active_connections = active_connections;
+        report.bytes = bytes;
         match report_once(
             &client,
             &settings.endpoint,

@@ -22,6 +22,8 @@
     "sidecar-runtime.js",
     "sidecar-update.js",
     "sidecar-update.test.mjs",
+    "usage-report.js",
+    "usage-report.test.mjs",
     "orphan-sidecars.js",
     "orphan-sidecars.test.mjs",
     "pocket-notifier.js",

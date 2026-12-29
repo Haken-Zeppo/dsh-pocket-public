@@ -94,7 +94,7 @@ trusted_proxies = ["127.0.0.1/32", "::1/128"]
 - `version`：relay 构建版本（`CARGO_PKG_VERSION`）。
 - `image_tag`：`DSH_POCKET_RELAY_IMAGE_TAG` / `image_tag`，未配置时为空串。
 - `public_url`：`public_relay_url`（对外通告的中继地址），未配置时为空串。
-- `active_connections`、`bytes`：当前 relay 不统计连接数与流量，两项固定为 `0`，仅保留字段供后续扩展。
+- `active_connections`、`bytes`：当前活跃的 `/relay` WebSocket 隧道数与进程启动以来经隧道的累计字节数（内存原子计数，不落盘）。
 - 未配置 token 时不带 `Authorization` 头；配置后发送 `Authorization: Bearer <token>`，token 不会写入日志。
 
 数据只用于后台展示自建 relay 实例的版本分布、镜像 tag 与最后活跃时间（实例注册与心跳），不用于用户行为追踪，也不包含任何用户、设备、配对码、证书私钥或 DSH 登录令牌。上报返回非 2xx 或发生网络错误时只记录警告日志并等待下一轮，单次请求整体超时 15 秒，不影响 relay 服务本身。
@@ -102,7 +102,7 @@ trusted_proxies = ["127.0.0.1/32", "::1/128"]
 | 环境变量 | TOML 键 | 默认值 | 说明 |
 | --- | --- | --- | --- |
 | `DSH_POCKET_RELAY_ANALYTICS` | `analytics` | `off` | `off` 或 `on`；非法值启动报错。 |
-| `DSH_POCKET_RELAY_ANALYTICS_ENDPOINT` | `analytics_endpoint` | `https://dshrelay.hakeno.xyz/api/v1/ingest/instances` | 接收端地址；开启时必须是带主机名的 `http://` 或 `https://` URL。 |
+| `DSH_POCKET_RELAY_ANALYTICS_ENDPOINT` | `analytics_endpoint` | `https://admin.hakeno.xyz/api/v1/ingest/instances` | 接收端地址；开启时必须是带主机名的 `http://` 或 `https://` URL。 |
 | `DSH_POCKET_RELAY_ANALYTICS_TOKEN` | `analytics_token` | 空 | 可选 Bearer token。 |
 | `DSH_POCKET_RELAY_ANALYTICS_INTERVAL_SECS` | `analytics_interval_secs` | `900` | 上报间隔（秒），最小 `30`。 |
 | `DSH_POCKET_RELAY_IMAGE_TAG` | `image_tag` | 空串 | 上报的容器镜像 tag。 |
@@ -111,13 +111,26 @@ TOML 示例：
 
 ```toml
 analytics = "on"
-analytics_endpoint = "https://dshrelay.hakeno.xyz/api/v1/ingest/instances"
+analytics_endpoint = "https://admin.hakeno.xyz/api/v1/ingest/instances"
 analytics_token = "..."
 analytics_interval_secs = 900
 image_tag = "ghcr.io/example/relay:0.2.0"
 ```
 
 关闭方式：移除 `DSH_POCKET_RELAY_ANALYTICS=on` 或设为 `off` 后重启 relay。已生成的实例 ID 文件不会自动删除，可手动删除 `<data_dir>/analytics-instance-id`。Docker Compose 部署时需要在 compose 配置中把这些变量透传进容器（或在 `.env` 中设置并由 compose 的 `environment` 引用）。
+
+## 自动更新（默认开启）
+
+relay 启动后后台每 6 小时（首次立即）请求 admin 的 `manifest.json?channel=stable`：Ed25519 验签通过、
+且 `version` 高于 `CARGO_PKG_VERSION` 时，挑选本机平台/架构的 `dsh-pocket-relay-*` 二进制，下载后按
+manifest 的 `sha256` 复校验，写入 `<current_exe>.new` 并原子替换，随后 `exec` 新二进制重启。
+验签失败、下载失败或没有新版本只记日志，不影响正在运行的服务。
+
+| 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `DSH_POCKET_RELAY_AUTO_UPDATE` | `on` | `off` / `false` / `0` / `no` 关闭，其它值按开启处理 |
+| `DSH_POCKET_RELAY_AUTO_UPDATE_MANIFEST_URL` | `https://admin.hakeno.xyz/api/v1/manifest.json?channel=stable` | manifest 地址 |
+| `DSH_POCKET_RELAY_AUTO_UPDATE_INTERVAL_SECS` | `21600` | 检查间隔（秒），最小 `60` |
 
 ## API 摘要
 

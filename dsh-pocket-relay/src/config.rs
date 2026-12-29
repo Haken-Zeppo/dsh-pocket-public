@@ -29,7 +29,7 @@ pub const DEFAULT_RELAY_QUIC_PORT: u16 = 7842;
 /// 默认数据目录（存放自动签发的 QAD 证书与私钥元数据）。
 pub const DEFAULT_DATA_DIR: &str = "./data";
 /// 默认的实例遥测上报地址（后台实例接收端）。
-pub const DEFAULT_ANALYTICS_ENDPOINT: &str = "https://dshrelay.hakeno.xyz/api/v1/ingest/instances";
+pub const DEFAULT_ANALYTICS_ENDPOINT: &str = "https://admin.hakeno.xyz/api/v1/ingest/instances";
 /// 默认的实例遥测上报间隔（秒）。
 pub const DEFAULT_ANALYTICS_INTERVAL_SECS: u64 = 900;
 /// 实例遥测上报间隔下限（秒），避免过于频繁地写入后台。
@@ -795,7 +795,7 @@ mod analytics_config_tests {
         assert_eq!(cfg.mode, AnalyticsMode::Off);
         assert_eq!(
             cfg.endpoint,
-            "https://dshrelay.hakeno.xyz/api/v1/ingest/instances"
+            "https://admin.hakeno.xyz/api/v1/ingest/instances"
         );
         assert_eq!(cfg.interval_secs, 900);
         assert!(cfg.token.is_none());

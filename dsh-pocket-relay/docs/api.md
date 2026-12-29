@@ -33,7 +33,7 @@
 
 ## 出站实例遥测（默认关闭）
 
-relay 本身不提供遥测接收 API。仅在 `DSH_POCKET_RELAY_ANALYTICS=on` 时，后台任务才会向 `analytics_endpoint`（默认 `https://dshrelay.hakeno.xyz/api/v1/ingest/instances`）发送 `POST` 请求，`Content-Type: application/json`，配置 `analytics_token` 时附带 `Authorization: Bearer <token>`：
+relay 本身不提供遥测接收 API。仅在 `DSH_POCKET_RELAY_ANALYTICS=on` 时，后台任务才会向 `analytics_endpoint`（默认 `https://admin.hakeno.xyz/api/v1/ingest/instances`）发送 `POST` 请求，`Content-Type: application/json`，配置 `analytics_token` 时附带 `Authorization: Bearer <token>`：
 
 ```json
 {

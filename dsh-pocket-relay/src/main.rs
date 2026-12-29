@@ -7,6 +7,7 @@ use std::process::ExitCode;
 use clap::Parser;
 use dsh_pocket_relay::{
     RunningServer,
+    auto_update::{AutoUpdateConfig, spawn_auto_updater},
     config::{CliArgs, ServerConfig},
     healthcheck::run_healthcheck,
 };
@@ -46,6 +47,9 @@ async fn main() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
+
+    // 自动更新默认开启；设置 DSH_POCKET_RELAY_AUTO_UPDATE=off 可关闭。
+    let _auto_update = spawn_auto_updater(AutoUpdateConfig::from_env());
 
     wait_for_shutdown_signal().await;
     info!("收到停机信号，开始优雅关闭 dsh-pocket-relay");

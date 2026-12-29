@@ -3,6 +3,7 @@
 //! @author kongweiguang
 
 pub mod analytics;
+pub mod auto_update;
 pub mod config;
 pub mod domain;
 pub mod error;
@@ -11,6 +12,7 @@ pub mod http;
 pub mod relay;
 pub mod relay_tls;
 pub mod stun;
+pub mod usage_metrics;
 
 use std::{
     net::SocketAddr,
