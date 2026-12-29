@@ -11,7 +11,7 @@ fn message(kind: MessageKind, payload: &[u8]) -> LinkMessage {
 #[test]
 fn text_and_binary_frames_round_trip() {
     for (seq, kind, payload) in [
-        (0u64, MessageKind::Text, &"你好，DSH".as_bytes()[..]),
+        (0u64, MessageKind::Text, "你好，DSH".as_bytes()),
         (77, MessageKind::Text, &[0u8; 0][..]),
         (u64::MAX - 1, MessageKind::Binary, &[0, 255, 1, 254][..]),
     ] {

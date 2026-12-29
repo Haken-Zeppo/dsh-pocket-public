@@ -151,6 +151,7 @@ fn path_json(snapshot: &PathSnapshot) -> String {
     .to_string()
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn run_session(
     vm: &JavaVM,
     callback: &GlobalRef,

@@ -197,6 +197,7 @@ fn append_pem_certificates(hint: &mut CustomRelayHint, pem: Option<&str>) -> usi
 /// 将服务端通告转换为自定义 Relay、QAD、STUN 与证书固定提示。
 ///
 /// `relay_only = true` 时强制走中继并关闭 OOB 升级，供阶段 1 验收使用。
+#[allow(clippy::field_reassign_with_default)]
 pub fn endpoint_config_from_health(
     health: &ServerHealth,
     secret_key: [u8; 32],

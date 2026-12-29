@@ -134,6 +134,7 @@ pub async fn connect_using_config(
 ///
 /// 冷启动时中继引导可能选中一条实际不通的路径，鉴权数据在空闲超时后才失败；同网段内优先
 /// 直连可绕开这条坏路径，直连不通时由调用方回退到中继。
+#[allow(clippy::field_reassign_with_default)]
 pub async fn connect_lan_first(
     secret_key: [u8; 32],
     host_endpoint_id: &str,

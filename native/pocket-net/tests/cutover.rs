@@ -222,7 +222,7 @@ fn randomized_path_switches_preserve_every_message_once_in_order() {
                             .expect("delivered an unsent message")
                     );
                 }
-                if receipt > 0 && rng.next() % 2 == 0 {
+                if receipt > 0 && rng.next().is_multiple_of(2) {
                     let duplicate_seq = rng.next() % receipt;
                     let duplicate = SequencedLinkFrame::new(
                         duplicate_seq,
