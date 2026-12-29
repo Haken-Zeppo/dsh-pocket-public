@@ -1,21 +1,24 @@
 import os from 'node:os'
+import fs from 'node:fs'
 import fsp from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import z from '@deepseek-ai/schemastery'
-import { startSidecarRuntime } from './sidecar-runtime.js'
+import { defaultSidecarPath, startSidecarRuntime } from './sidecar-runtime.js'
 import { createDiagLog, createFileLogger } from './diag-log.js'
 import { createPocketNotifier } from './pocket-notifier.js'
 import { createPocketPushClient } from './pocket-push.js'
 import { createMagpieAuto } from './magpie-auto.js'
 import { workspaceRoots } from './bridge-session.js'
 import { createQrSvg } from './qrcode.js'
+import { updateSidecarIfAvailable } from './sidecar-update.js'
 
 export const Config = z.object({
   enabled: z.boolean().default(false).volatile(),
   relayServerUrl: z.string().default('').volatile(),
   relayOnly: z.boolean().default(false).volatile(),
   sidecarPath: z.string().default('').volatile(),
+  sidecarAutoUpdate: z.boolean().default(true).volatile(),
   statePath: z.string().default('').volatile(),
   endpointId: z.string().default('').volatile(),
   pushGatewayUrl: z.string().default('').volatile(),
@@ -36,6 +39,17 @@ export const Config = z.object({
 const PHONE_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/
 const QR_TTL_MS = 120_000
 const PLUGIN_DIR = path.dirname(fileURLToPath(import.meta.url))
+
+let pluginVersionCache = ''
+function pluginVersion() {
+  if (pluginVersionCache) return pluginVersionCache
+  try {
+    pluginVersionCache = JSON.parse(fs.readFileSync(path.join(PLUGIN_DIR, 'package.json'), 'utf8')).version || '0.0.0'
+  } catch {
+    pluginVersionCache = '0.0.0'
+  }
+  return pluginVersionCache
+}
 const UI_ASSETS = [
   ['/__dsh-pocket/ui', 'config-ui.html', 'text/html; charset=utf-8'],
   ['/__dsh-pocket/ui/styles.css', 'config-ui.css', 'text/css; charset=utf-8'],
@@ -131,6 +145,7 @@ function readConfig(config, fallbackFileRoot = os.homedir()) {
     relayServerUrl,
     relayOnly,
     sidecarPath,
+    sidecarAutoUpdate: config.sidecarAutoUpdate !== false,
     statePath,
   }
 }
@@ -151,6 +166,7 @@ function snapshotConfig(config = {}) {
     relayServerUrl: read('relayServerUrl', ''),
     relayOnly: read('relayOnly', false),
     sidecarPath: read('sidecarPath', ''),
+    sidecarAutoUpdate: read('sidecarAutoUpdate', true),
     statePath: read('statePath', ''),
     code: read('code', ''),
     targetHost: read('targetHost', '127.0.0.1'),
@@ -870,6 +886,22 @@ export function apply(ctx, config = {}) {
         log.warn('DSH Pocket Magpie host info update failed: %s', error?.message || String(error))
       } finally {
         magpiePushBusy = false
+      }
+    }
+
+    if (!settings.sidecarPath && settings.sidecarAutoUpdate !== false) {
+      try {
+        const update = await updateSidecarIfAvailable({
+          currentVersion: pluginVersion(),
+          platform: process.platform,
+          arch: process.arch,
+          cacheFile: path.join(path.dirname(settings.statePath), 'sidecar-update-cache.json'),
+          targetPath: defaultSidecarPath(),
+        })
+        if (update.updated) log.info('DSH Pocket sidecar updated to %s', update.version)
+        else if (update.status === 'failed') log.warn('DSH Pocket sidecar update check failed: %s', update.reason || 'unknown')
+      } catch (error) {
+        log.warn('DSH Pocket sidecar update failed: %s', error?.message || String(error))
       }
     }
 

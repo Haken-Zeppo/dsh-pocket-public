@@ -20,6 +20,8 @@
     "loopback-bridge.js",
     "loopback-bridge.test.mjs",
     "sidecar-runtime.js",
+    "sidecar-update.js",
+    "sidecar-update.test.mjs",
     "orphan-sidecars.js",
     "orphan-sidecars.test.mjs",
     "pocket-notifier.js",
