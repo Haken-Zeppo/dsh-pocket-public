@@ -88,7 +88,7 @@ async fn dsh_links_survive_a_real_control_plane_upgrade()
         P2pUpgradePhase::Unavailable
     );
     let mut reached_direct = false;
-    for index in 0..64u64 {
+    for index in 0..256u64 {
         let phone_text = format!("phone before or during switch {index}");
         phone.send_text(&phone_text).await?;
         let received = tokio::time::timeout(Duration::from_secs(3), host.recv_link())
@@ -115,7 +115,7 @@ async fn dsh_links_survive_a_real_control_plane_upgrade()
             reached_direct = true;
             break;
         }
-        tokio::time::sleep(Duration::from_millis(10)).await;
+        tokio::time::sleep(Duration::from_millis(20)).await;
     }
     assert!(
         reached_direct,

@@ -23,7 +23,7 @@ use uuid::Uuid;
 
 #[test]
 fn video_frame_header_v3_encodes_exact_28_bytes_with_encode_time_and_keepalive_flag() {
-    assert_eq!(PROTOCOL_ALPN, b"nndesk/1");
+    assert_eq!(PROTOCOL_ALPN, b"dshpocket/1");
     assert_eq!(PROTOCOL_VERSION, 3);
     assert_eq!(VIDEO_FRAME_HEADER_SIZE, 28);
 
