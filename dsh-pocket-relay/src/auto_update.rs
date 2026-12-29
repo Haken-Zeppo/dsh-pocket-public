@@ -282,7 +282,12 @@ pub async fn check_for_update(
     let version = artifact
         .version
         .clone()
-        .or_else(|| manifest.get("version").and_then(Value::as_str).map(str::to_owned))
+        .or_else(|| {
+            manifest
+                .get("version")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+        })
         .ok_or_else(|| "manifest 缺少 version".to_owned())?;
     if compare_versions(&version, env!("CARGO_PKG_VERSION")) <= 0 {
         return Ok(None);
