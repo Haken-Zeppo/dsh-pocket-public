@@ -332,7 +332,7 @@ fn install_and_restart(bytes: &[u8]) -> Result<(), String> {
         use std::os::unix::process::CommandExt;
         let args: Vec<std::ffi::OsString> = std::env::args_os().skip(1).collect();
         let err = std::process::Command::new(&exe).args(&args).exec();
-        return Err(format!("exec 新版本失败: {err}"));
+        Err(format!("exec 新版本失败: {err}"))
     }
     #[cfg(not(unix))]
     {
