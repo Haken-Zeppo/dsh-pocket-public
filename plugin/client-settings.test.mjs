@@ -14,7 +14,7 @@ function loadLauncher() {
   assert.ok(source.includes(loaderReturn), 'client module exposes its loader definition')
   const instrumented = source.replace(
     loaderReturn,
-    "    globalThis.__clientTest = { CONFIG_FIELDS, messages, UI_URL }\n" + loaderReturn,
+    "    globalThis.__clientTest = { CONFIG_FIELDS, messages, UI_URL, RELEASE_PAGE_URL }\n" + loaderReturn,
   )
   let definition
   const context = {
@@ -54,11 +54,14 @@ test('the saved payload fields cover the host config owned by the configuration 
 
 test('launcher opens the configuration center in an in-page dialog with a close control', () => {
   assert.equal(client.UI_URL, '/__dsh-pocket/ui')
+  assert.equal(client.RELEASE_PAGE_URL, 'https://admin.hakeno.xyz/release')
   assert.ok(source.includes("name: 'shell.overlay'"))
   assert.ok(source.includes('setConfigDialogOpen(true)'))
   assert.ok(source.includes('dsh-pocket-config-dialog__close'))
   assert.ok(source.includes("h('iframe'"))
   assert.ok(source.includes('dsh-pocket-launcher__open'))
+  assert.ok(source.includes('dsh-pocket-launcher__release'))
+  assert.ok(source.includes("target: '_blank'"))
   assert.ok(!source.includes('dsh-pocket-account-user'))
   assert.ok(!source.includes('dsh-pocket-account-password'))
   assert.ok(!source.includes('dsh-pocket-show-qr'))
@@ -117,7 +120,7 @@ test('settings section and plugin row inject the configuration center', () => {
 
 test('launcher messages exist in both locales', () => {
   for (const lang of ['en', 'zh']) {
-    for (const key of ['nav', 'summary', 'summaryReady', 'summaryOff', 'cardTitle', 'openConfig', 'modalTitle', 'close', 'statusReady', 'statusOff']) {
+    for (const key of ['nav', 'summary', 'summaryReady', 'summaryOff', 'cardTitle', 'openConfig', 'openRelease', 'modalTitle', 'close', 'statusReady', 'statusOff']) {
       assert.ok(typeof client.messages[lang][key] === 'string' && client.messages[lang][key].length > 0, `${lang}.${key}`)
     }
   }

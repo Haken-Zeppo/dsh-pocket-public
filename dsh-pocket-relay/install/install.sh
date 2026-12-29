@@ -11,6 +11,7 @@ REPO_NAME="dsh-pocket-public"
 DEFAULT_RAW_BASE="https://raw.githubusercontent.com/${REPO_OWNER}/${REPO_NAME}/main/dsh-pocket-relay/install"
 DEFAULT_RELEASE_BASE="https://github.com/${REPO_OWNER}/${REPO_NAME}/releases/download/v{version}"
 DEFAULT_API_BASE="https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest"
+DEFAULT_MANIFEST_URL="https://admin.hakeno.xyz/api/v1/manifest.json?channel=stable"
 
 DEFAULT_INSTALL_DIR="/opt/dsh-pocket-relay"
 DEFAULT_IMAGE_TAG="latest"
@@ -131,6 +132,9 @@ EFFECTIVE_INTERVAL=""
 RELAY_ARCH=""
 CADDY_ARCH=""
 TARGET_VERSION=""
+MANIFEST_ARTIFACT_URL=""
+MANIFEST_ARTIFACT_SHA256=""
+MANIFEST_ARTIFACT_NAME=""
 NATIVE_IMAGE_TAG=""
 NATIVE_EXISTING=0
 NATIVE_HAS_URL_KEY=0
@@ -182,7 +186,7 @@ DSH Pocket Relay 一键安装脚本（默认 native 模式，不需要 Docker）
                               遥测上报间隔秒数（可选，默认空；relay 默认 900，最小 30）
 
 native 模式选项：
-  --version <X.Y.Z>           指定 relay 版本（默认取最新 GitHub Release）
+  --version <X.Y.Z>           指定 relay 版本（默认取 admin manifest 中的 relay 版本）
   --binary <路径>             使用本地已有的 dsh-pocket-relay 二进制（离线安装，跳过下载）
                               --version 与 --binary 不能同时使用
 
@@ -200,8 +204,9 @@ Docker 模式选项：
 
 环境变量：
   DSH_POCKET_INSTALL_MODE                 默认部署模式（native 或 docker）
+  DSH_POCKET_INSTALL_MANIFEST_URL         admin manifest 地址（默认 https://admin.hakeno.xyz/api/v1/manifest.json?channel=stable）
   DSH_POCKET_INSTALL_RELEASE_BASE         native 发布资产基址（支持 {version} 占位）
-  DSH_POCKET_INSTALL_API_BASE             查询 relay 最新版本的 API 地址
+  DSH_POCKET_INSTALL_API_BASE             manifest 不可用时的 GitHub releases/latest 查询地址
   DSH_POCKET_INSTALL_RAW_BASE             Docker 模式 relay.compose.yaml 下载基址
   DSH_POCKET_RELAY_ANALYTICS_ENDPOINT     遥测上报地址（等同 --analytics-endpoint）
   DSH_POCKET_RELAY_ANALYTICS_TOKEN        遥测上报令牌（等同 --analytics-token）
@@ -1025,19 +1030,126 @@ get_binary_version() {
   return 0
 }
 
-resolve_target_version() {
+# 从 admin manifest 中选出本机 Linux 架构对应的 relay 二进制；失败时返回非 0 让调用方回退。
+# 只解析版本、下载地址与 sha256，不依赖 python3/jq；输入可能是压缩或缩进 JSON。
+resolve_from_manifest() {
+  local manifest_url json parsed line key value
+  manifest_url="${DSH_POCKET_INSTALL_MANIFEST_URL:-$DEFAULT_MANIFEST_URL}"
+  if [ -z "$manifest_url" ]; then
+    return 1
+  fi
+  info "查询 admin manifest：$manifest_url"
+  if ! json="$(http_get "$manifest_url")" || [ -z "$json" ]; then
+    warn "无法读取 admin manifest，回退 GitHub releases/latest。"
+    return 1
+  fi
+  printf '%s\n' "$json" > "$WORK_DIR/manifest.json"
+  parsed="$(awk -v arch="$RELAY_ARCH" '
+    function handle_value(txt,    p) {
+      if (ctype[depth] == "a") return
+      if (wantkey[depth]) {
+        curkey = txt
+        wantkey[depth] = 0
+        return
+      }
+      p = prefix[depth] "." curkey
+      if (p == ".version") {
+        top_version = txt
+      } else if (p == ".artifacts.platform") {
+        n++
+        a_platform[n] = txt
+      } else if (n > 0) {
+        if (p == ".artifacts.arch") a_arch[n] = txt
+        else if (p == ".artifacts.kind") a_kind[n] = txt
+        else if (p == ".artifacts.version") a_version[n] = txt
+        else if (p == ".artifacts.url") a_url[n] = txt
+        else if (p == ".artifacts.fallbackUrl") a_fallback[n] = txt
+        else if (p == ".artifacts.sha256") a_sha256[n] = txt
+      }
+      wantkey[depth] = 1
+    }
+    BEGIN { RS = "^$"; depth = 0; prefix[0] = ""; ctype[0] = "o"; wantkey[0] = 1 }
+    {
+      json = $0
+      len = length(json)
+      for (i = 1; i <= len; i++) {
+        c = substr(json, i, 1)
+        if (in_str) {
+          if (escaped) { buf = buf c; escaped = 0 }
+          else if (c == "\\") { escaped = 1 }
+          else if (c == "\"") { in_str = 0; handle_value(buf) }
+          else { buf = buf c }
+        } else if (c == "\"") {
+          in_str = 1
+          buf = ""
+        } else if (c == "{") {
+          depth++
+          ctype[depth] = "o"
+          prefix[depth] = (depth == 1 ? "" : (ctype[depth - 1] == "o" ? prefix[depth - 1] "." curkey : prefix[depth - 1]))
+          wantkey[depth] = 1
+          if (ctype[depth - 1] == "o") wantkey[depth - 1] = 1
+        } else if (c == "[") {
+          depth++
+          ctype[depth] = "a"
+          prefix[depth] = (depth == 1 ? "" : (ctype[depth - 1] == "o" ? prefix[depth - 1] "." curkey : prefix[depth - 1]))
+          wantkey[depth] = 0
+          if (ctype[depth - 1] == "o") wantkey[depth - 1] = 1
+        } else if (c == "," || c == "}" || c == "]") {
+          if (ctype[depth] == "o") wantkey[depth] = 1
+          if (c == "}" || c == "]") depth--
+        }
+      }
+    }
+    END {
+      expected = "dsh-pocket-relay-linux-" arch
+      for (i = 1; i <= n; i++) {
+        if (a_platform[i] != "linux" || a_arch[i] != arch) continue
+        url = a_url[i]
+        if (url == "") url = a_fallback[i]
+        if (index(a_url[i], expected) == 0 && index(a_fallback[i], expected) == 0) continue
+        sha = a_sha256[i]
+        ver = a_version[i]
+        if (ver == "") ver = top_version
+        if (url == "" || sha == "" || ver == "") exit 1
+        printf "VERSION=%s\nURL=%s\nSHA256=%s\n", ver, url, sha
+        exit 0
+      }
+      exit 1
+    }
+  ' "$WORK_DIR/manifest.json" 2>/dev/null)" || {
+    warn "admin manifest 中没有当前架构（linux-$RELAY_ARCH）的 relay 二进制，回退 GitHub releases/latest。"
+    return 1
+  }
   TARGET_VERSION=""
-  if [ "$BINARY_SET" -eq 1 ]; then
-    return 0
+  MANIFEST_ARTIFACT_URL=""
+  MANIFEST_ARTIFACT_SHA256=""
+  while IFS= read -r line; do
+    key="${line%%=*}"
+    value="${line#*=}"
+    case "$key" in
+      VERSION) TARGET_VERSION="$value" ;;
+      URL) MANIFEST_ARTIFACT_URL="$value" ;;
+      SHA256) MANIFEST_ARTIFACT_SHA256="$value" ;;
+    esac
+  done <<< "$parsed"
+  TARGET_VERSION="${TARGET_VERSION#v}"
+  if ! is_valid_version "$TARGET_VERSION" \
+    || [[ "$MANIFEST_ARTIFACT_URL" != http://* && "$MANIFEST_ARTIFACT_URL" != https://* ]] \
+    || [[ ! "$MANIFEST_ARTIFACT_SHA256" =~ ^[0-9a-fA-F]{64}$ ]]; then
+    warn "admin manifest 的版本、下载地址或 sha256 无效，回退 GitHub releases/latest。"
+    TARGET_VERSION=""
+    MANIFEST_ARTIFACT_URL=""
+    MANIFEST_ARTIFACT_SHA256=""
+    return 1
   fi
-  if [ "$VERSION_SET" -eq 1 ]; then
-    local v="${VERSION_FLAG#v}"
-    if ! is_valid_version "$v"; then
-      die "--version 格式不正确：$VERSION_FLAG（应为 X.Y.Z，例如 0.2.0）。"
-    fi
-    TARGET_VERSION="$v"
-    return 0
-  fi
+  # 下载地址带查询串时去掉参数，避免下载文件名包含非法字符。
+  MANIFEST_ARTIFACT_NAME="${MANIFEST_ARTIFACT_URL%%\?*}"
+  MANIFEST_ARTIFACT_NAME="${MANIFEST_ARTIFACT_NAME##*/}"
+  info "从 admin manifest 选中 relay 版本：v$TARGET_VERSION"
+  return 0
+}
+
+resolve_from_github_latest() {
   local api json tag
   api="${DSH_POCKET_INSTALL_API_BASE:-$DEFAULT_API_BASE}"
   while [ "${api%/}" != "$api" ]; do
@@ -1045,7 +1157,7 @@ resolve_target_version() {
   done
   info "查询最新 relay 版本：$api"
   if ! json="$(http_get "$api")"; then
-    die "无法获取最新 relay 版本（请求 $api 失败，可能是网络不可达或 GitHub API 限流）。请稍后重试，或改用 --version <X.Y.Z> / --binary <路径>。"
+    die "无法获取最新 relay 版本（请求 $api 失败，可能是网络不可达或 GitHub API 限流）。请稍后重试，或改用 --version <X.Y.Z> / --binary <路径> / 配置 DSH_POCKET_INSTALL_MANIFEST_URL。"
   fi
   if [ -z "$json" ]; then
     die "GitHub API 返回为空（$api）。可改用 --version <X.Y.Z> / --binary <路径>。"
@@ -1061,6 +1173,28 @@ resolve_target_version() {
   TARGET_VERSION="$tag"
   info "最新 relay 版本：v$TARGET_VERSION"
   return 0
+}
+
+resolve_target_version() {
+  TARGET_VERSION=""
+  MANIFEST_ARTIFACT_URL=""
+  MANIFEST_ARTIFACT_SHA256=""
+  MANIFEST_ARTIFACT_NAME=""
+  if [ "$BINARY_SET" -eq 1 ]; then
+    return 0
+  fi
+  if [ "$VERSION_SET" -eq 1 ]; then
+    local v="${VERSION_FLAG#v}"
+    if ! is_valid_version "$v"; then
+      die "--version 格式不正确：$VERSION_FLAG（应为 X.Y.Z，例如 0.2.0）。"
+    fi
+    TARGET_VERSION="$v"
+    return 0
+  fi
+  if resolve_from_manifest; then
+    return 0
+  fi
+  resolve_from_github_latest
 }
 
 # 下载 relay 资产与 SHA256SUMS，校验通过后把可执行文件放到 $WORK_DIR/dsh-pocket-relay。
@@ -1079,8 +1213,31 @@ prepare_relay_binary() {
     fi
     return 0
   fi
-  local base asset sums_url expected actual
+  local base asset sums_url expected actual url
   [ -n "$TARGET_VERSION" ] || die "内部错误：尚未解析目标版本。"
+  if [ -n "$MANIFEST_ARTIFACT_URL" ]; then
+    asset="$MANIFEST_ARTIFACT_NAME"
+    url="$MANIFEST_ARTIFACT_URL"
+    expected="$MANIFEST_ARTIFACT_SHA256"
+    [ -n "$asset" ] || die "内部错误：manifest 产物缺少文件名。"
+    info "下载 relay v$TARGET_VERSION：$url"
+    if ! download_to "$url" "$WORK_DIR/$asset"; then
+      die "下载 relay 二进制失败：$url。请检查网络、admin manifest 或 DSH_POCKET_INSTALL_MANIFEST_URL，也可使用 --binary 离线安装。"
+    fi
+    [ -s "$WORK_DIR/$asset" ] || die "下载的 relay 二进制为空，已中止安装，未写入系统。"
+    if ! actual="$(sha256_file "$WORK_DIR/$asset")"; then
+      die "找不到 sha256sum 或 shasum，无法校验下载的二进制，已中止安装，未写入系统。"
+    fi
+    actual="$(printf '%s' "$actual" | tr 'A-F' 'a-f')"
+    expected="$(printf '%s' "$expected" | tr 'A-F' 'a-f')"
+    if [ "$actual" != "$expected" ]; then
+      die "SHA-256 校验失败：$asset（manifest 期望 $expected，实际 $actual）。已中止安装，未写入系统。"
+    fi
+    info "SHA-256 校验通过（来自 admin manifest）。"
+    cp "$WORK_DIR/$asset" "$stage" || die "准备 relay 二进制失败。"
+    chmod 0755 "$stage" 2>/dev/null || true
+    return 0
+  fi
   base="${DSH_POCKET_INSTALL_RELEASE_BASE:-$DEFAULT_RELEASE_BASE}"
   base="${base//\{version\}/$TARGET_VERSION}"
   while [ "${base%/}" != "$base" ]; do

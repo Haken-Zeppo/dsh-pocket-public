@@ -57,7 +57,7 @@ curl -fsSL https://raw.githubusercontent.com/Haken-Zeppo/dsh-pocket-public/main/
 # 默认 native：systemd + relay 二进制 + Caddy（不安装 Docker）
 sudo bash install.sh --domain relay.example.com --email you@example.com
 
-# 指定 relay 版本（缺省取最新 GitHub Release）
+# 指定 relay 版本（缺省取 admin manifest 中的 relay 版本）
 sudo bash install.sh --domain relay.example.com --version 0.2.0
 
 # 离线安装：使用本地已有的 dsh-pocket-relay 二进制，跳过下载（与 --version 互斥）
@@ -103,7 +103,7 @@ sudo bash install.sh --uninstall [--mode <模式>] [--install-dir <目录>]
 | `--email <邮箱>` | 两种 | 接收 Let's Encrypt 证书通知的邮箱，可选。native 写入受管 Caddyfile 的全局 `email`；Docker 写入 `.env` 并生成到 Caddyfile。 |
 | `--mode <native\|docker>` | 两种 | 选择部署模式，默认 `native`。也可用环境变量 `DSH_POCKET_INSTALL_MODE` 覆盖默认值。 |
 | `--docker` | 两种 | 等价于 `--mode docker`。与 `--mode native` 同时出现且冲突时直接报错。 |
-| `--version <X.Y.Z>` | 仅 native | 指定 relay 版本（默认取最新 GitHub Release）；可带前导 `v`。仅用于安装/升级；与 `--binary` 互斥。 |
+| `--version <X.Y.Z>` | 仅 native | 指定 relay 版本（默认取 admin manifest 中当前架构的 relay 版本）；可带前导 `v`。仅用于安装/升级；与 `--binary` 互斥。 |
 | `--binary <路径>` | 仅 native | 使用本地已有的 `dsh-pocket-relay` 二进制做离线安装或升级，跳过 release 下载与 SHA256SUMS。仅用于安装/升级；`--uninstall` 不接受。 |
 | `--enable-analytics` | 两种 | 开启遥测上报，默认关闭。 |
 | `--analytics-endpoint <URL>` | 两种 | 遥测上报地址，可选，默认空（留空时 relay 使用内置默认接收端）。 |
@@ -122,8 +122,9 @@ sudo bash install.sh --uninstall [--mode <模式>] [--install-dir <目录>]
 | 环境变量 | 说明 |
 | --- | --- |
 | `DSH_POCKET_INSTALL_MODE` | 默认部署模式：`native`（默认）或 `docker`。命令行 `--mode`/`--docker` 优先。 |
+| `DSH_POCKET_INSTALL_MANIFEST_URL` | admin manifest 地址，默认 `https://admin.hakeno.xyz/api/v1/manifest.json?channel=stable`；native 模式下优先解析其中的 relay 版本、下载地址与 sha256。 |
 | `DSH_POCKET_INSTALL_RELEASE_BASE` | native 的 release 下载基址，默认 `https://github.com/Haken-Zeppo/dsh-pocket-public/releases/download/v{version}`；支持 `{version}` 占位，不要带尾随斜杠。 |
-| `DSH_POCKET_INSTALL_API_BASE` | native 查询最新 relay 版本的 API 地址，默认 `https://api.github.com/repos/Haken-Zeppo/dsh-pocket-public/releases/latest`，解析其中的 `tag_name`（`v2.3.4` → `2.3.4`）。 |
+| `DSH_POCKET_INSTALL_API_BASE` | manifest 不可用时的 GitHub releases/latest 查询地址，默认 `https://api.github.com/repos/Haken-Zeppo/dsh-pocket-public/releases/latest`，解析其中的 `tag_name`（`v2.3.4` → `2.3.4`）。 |
 | `DSH_POCKET_INSTALL_RAW_BASE` | Docker 模式 `relay.compose.yaml` 的下载基址，默认 `https://raw.githubusercontent.com/Haken-Zeppo/dsh-pocket-public/main/dsh-pocket-relay/install`。 |
 | `DSH_POCKET_RELAY_ANALYTICS_ENDPOINT` | 遥测上报地址（等同 `--analytics-endpoint`，命令行参数优先）。 |
 | `DSH_POCKET_RELAY_ANALYTICS_TOKEN` | 遥测上报令牌（等同 `--analytics-token`，命令行参数优先）。 |
@@ -131,17 +132,19 @@ sudo bash install.sh --uninstall [--mode <模式>] [--install-dir <目录>]
 
 ## 发布产物契约（native 下载）
 
-native 模式从 GitHub Release 获取裸二进制，Release 必须满足：
+未指定 `--version` 与 `--binary` 时，native 模式先查询 admin manifest：按 `platform=linux`、当前 `arch` 与产物文件名选出对应的 relay 二进制，取 `artifact.version`（缺失时回退顶层 `version`）作为目标版本，按 `artifact.url`（缺失时回退 `fallbackUrl`）下载，并用 `artifact.sha256` 校验。manifest 不可用、无法解析或没有匹配产物时，警告并回退到 GitHub releases/latest 路径。
 
-- tag 为 `v<version>`（例如 `v0.2.5`）；
+manifest 与 GitHub Release 路径都只接受裸二进制（无压缩包），资产命名规则：
+
+- manifest 引用的 tag 为对应发布的 Release tag（全量 `v<version>`、单产物 `relay-v<version>`）；GitHub 回退路径取 `releases/latest` 的 `tag_name`；
 - 资产名：`dsh-pocket-relay-linux-x86_64`、`dsh-pocket-relay-linux-aarch64`（已 strip 的裸二进制，无压缩包）；
-- 同一 Release 包含 `SHA256SUMS`，每行格式为 `<64位hex>  <资产文件名>`（也兼容校验和工具常见的 `*文件名` 写法）。
+- GitHub Release 路径的同一 Release 包含 `SHA256SUMS`，每行格式为 `<64位hex>  <资产文件名>`（也兼容校验和工具常见的 `*文件名` 写法）。
 
-安装/升级时脚本会**同时下载二进制与 `SHA256SUMS`**，并用 `sha256sum`（或 `shasum -a 256`）核对目标架构资产对应的哈希。找不到 `SHA256SUMS`、其中没有该资产条目、或哈希不匹配时，脚本会报错退出，**不会把未校验的二进制写入系统**，也不会继续创建用户与服务。
+安装/升级时脚本会用 `sha256sum`（或 `shasum -a 256`）核对目标架构资产对应的哈希。manifest 路径直接核对其 `sha256`；GitHub 回退路径同时下载 `SHA256SUMS` 并核对对应条目。找不到校验值或哈希不匹配时，脚本会报错退出，**不会把未校验的二进制写入系统**，也不会继续创建用户与服务。
 
 架构映射：`uname -m` 为 `x86_64`/`amd64` → `x86_64`（资产名后缀）；`aarch64`/`arm64` → `aarch64`；其他架构直接报错。native 模式仅支持 Linux 与 systemd；无 systemd 时明确报错并提示改用 `--docker`。注意：Docker 模式是否支持某种架构取决于镜像与 Docker 本身。
 
-默认下载基址为 `https://github.com/Haken-Zeppo/dsh-pocket-public/releases/download/v<version>`，可用 `DSH_POCKET_INSTALL_RELEASE_BASE` 覆盖（支持 `{version}`）。未指定 `--version` 时通过 `DSH_POCKET_INSTALL_API_BASE`（默认 GitHub API `.../releases/latest`）取最新版本；API 请求失败或无法解析 `tag_name` 时会给出明确错误，并提示改用 `--version` 或 `--binary`。
+显式 `--version` 或 manifest 不可用时的 GitHub 回退路径使用 `https://github.com/Haken-Zeppo/dsh-pocket-public/releases/download/v<version>`，可用 `DSH_POCKET_INSTALL_RELEASE_BASE` 覆盖（支持 `{version}`）。回退路径通过 `DSH_POCKET_INSTALL_API_BASE`（默认 GitHub API `.../releases/latest`）取最新版本；API 请求失败或无法解析 `tag_name` 时会给出明确错误，并提示改用 `--version` 或 `--binary`。
 
 ## native 模式（默认）
 
@@ -425,7 +428,7 @@ sudo ss -lntup | grep -E ':(80|443|21116|3340|7842|3478|3479)\b'
 ### SHA-256 校验或版本下载失败
 
 - 报错「下载 SHA256SUMS 失败」「SHA256SUMS 中没有 ... 的校验值」「SHA-256 校验失败」时，脚本会中止且不写入任何系统文件。请确认 Release 同时发布了两种架构的裸二进制与 `SHA256SUMS`，且网络没有被代理/镜像篡改；也可改用 `--binary` 离线安装。
-- 报错「无法获取最新 relay 版本」常见于 GitHub API 不可达或匿名限流；请改用 `--version X.Y.Z` 或 `--binary`，或用 `DSH_POCKET_INSTALL_API_BASE` 指向可用的镜像。
+- 报错「无法获取最新 relay 版本」常见于 GitHub API 不可达或匿名限流；请改用 `--version X.Y.Z` 或 `--binary`，或用 `DSH_POCKET_INSTALL_MANIFEST_URL` 指向可用的 admin manifest、`DSH_POCKET_INSTALL_API_BASE` 指向可用的镜像。
 - 下载地址可用 `DSH_POCKET_INSTALL_RELEASE_BASE` 改为内网镜像（支持 `{version}` 占位）；校验仍会执行。
 
 ### Caddy 安装/配置问题（native）
@@ -473,7 +476,7 @@ sudo docker compose --env-file .env -f relay.compose.yaml down   # 不加 -v
 
 ## 脚本与编排文件的取材顺序
 
-- native 模式的 relay 二进制只来自 `--binary` 指定的本地文件，或 GitHub Release 的 `dsh-pocket-relay-linux-<arch>`；后者必须通过同 Release 的 `SHA256SUMS` 校验。Caddy 按上文规则复用、apt 安装或从 Caddy 官方 GitHub Release 下载。
+- native 模式的 relay 二进制来自 `--binary` 指定的本地文件、admin manifest 选中的 `artifact.url`，或 GitHub 回退路径的 `dsh-pocket-relay-linux-<arch>`；下载后必须通过 manifest 的 `sha256` 或同 Release 的 `SHA256SUMS` 校验。Caddy 按上文规则复用、apt 安装或从 Caddy 官方 GitHub Release 下载。
 - Docker 模式的 `relay.compose.yaml` 优先从 `DSH_POCKET_INSTALL_RAW_BASE` 下载，下载失败、内容不完整或不存在 `curl`/`wget` 时回退到脚本内嵌版本（已有文件则保留）；`Caddyfile` 始终由脚本生成。`install.sh` 单文件即可完成 native 安装，不依赖源码仓库。
 - 脚本内嵌的 compose 与仓库中的 `relay.compose.yaml` 保持一致，包含 relay 的遥测与镜像标签环境变量透传：`DSH_POCKET_RELAY_ANALYTICS`、`..._ENDPOINT`、`..._TOKEN`、`..._INTERVAL_SECS` 与 `DSH_POCKET_RELAY_IMAGE_TAG`。
 

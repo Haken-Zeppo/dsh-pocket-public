@@ -5,6 +5,8 @@ window.__ModuleLoader__.load({
     const h = React.createElement
 
     const UI_URL = '/__dsh-pocket/ui'
+    // 发布页由 admin 服务提供，展示 Android 安装包与手机可扫码的下载二维码。
+    const RELEASE_PAGE_URL = 'https://admin.hakeno.xyz/release'
 
     /** 配置中心写回的主机配置字段；其余字段由插件和外部配置维护。 */
     const CONFIG_FIELDS = [
@@ -20,6 +22,7 @@ window.__ModuleLoader__.load({
         summaryReady: 'Bridge is on. {phones} paired phone(s).',
         summaryOff: 'Bridge is off. Open the configuration center to pair a phone.',
         openConfig: 'Open configuration center',
+        openRelease: 'Open release page',
         modalTitle: 'DSH Pocket configuration center',
         close: 'Close',
         statusReady: 'Bridge is on and the endpoint is ready.',
@@ -32,6 +35,7 @@ window.__ModuleLoader__.load({
         summaryReady: '桥接已开启，已绑定 {phones} 台手机。',
         summaryOff: '桥接已关闭。打开配置中心开始配对手机。',
         openConfig: '打开配置中心',
+        openRelease: '打开发布页',
         modalTitle: 'DSH Pocket 配置中心',
         close: '关闭',
         statusReady: '桥接已开启，端点身份已就绪。',
@@ -50,6 +54,9 @@ window.__ModuleLoader__.load({
       .dsh-pocket-launcher__open { min-height: 44px; padding: 9px 18px; border: 1px solid var(--dsw-alias-brand-primary); border-radius: 8px; background: var(--dsw-alias-brand-primary); color: var(--dsw-alias-bg-base); font: inherit; font-weight: 600; cursor: pointer; }
       .dsh-pocket-launcher__open:hover { filter: brightness(1.08); }
       .dsh-pocket-launcher__open:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
+      .dsh-pocket-launcher__release { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 9px 18px; border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; background: transparent; color: var(--dsw-alias-label-primary); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+      .dsh-pocket-launcher__release:hover { background: var(--dsw-alias-interactive-bg-hover); }
+      .dsh-pocket-launcher__release:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
     `
 
     // 弹层挂到 document.body，才能盖住同样走 portal 的 DSH 设置面板（z-index 1000）。
@@ -168,6 +175,12 @@ window.__ModuleLoader__.load({
               'data-config-fields': CONFIG_FIELDS.join(','),
               onClick: () => setConfigDialogOpen(true),
             }, t('openConfig')),
+            h('a', {
+              className: 'dsh-pocket-launcher__release',
+              href: RELEASE_PAGE_URL,
+              target: '_blank',
+              rel: 'noopener noreferrer',
+            }, t('openRelease')),
           ),
         ),
       )
