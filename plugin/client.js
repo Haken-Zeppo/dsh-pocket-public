@@ -52,8 +52,13 @@ window.__ModuleLoader__.load({
       .dsh-pocket-launcher__open:focus-visible { outline: 2px solid var(--dsw-alias-brand-primary); outline-offset: 2px; }
     `
 
+    // 弹层挂到 document.body，才能盖住同样走 portal 的 DSH 设置面板（z-index 1000）。
+    const ReactDOM = (() => {
+      try { return require('react-dom') } catch { return null }
+    })()
+
     const dialogStyles = `
-      .dsh-pocket-config-dialog { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 24px; }
+      .dsh-pocket-config-dialog { position: fixed; inset: 0; z-index: 1100; display: flex; align-items: center; justify-content: center; padding: 24px; }
       .dsh-pocket-config-dialog__mask { position: absolute; inset: 0; background: var(--dsw-alias-bg-mask-1); backdrop-filter: var(--dsw-mask-blur); }
       .dsh-pocket-config-dialog__card { position: relative; z-index: 1; display: flex; flex-direction: column; width: min(1200px, 100%); height: min(860px, 100%); overflow: hidden; border-radius: var(--dsw-radius-panel); background: var(--dsw-alias-bg-layer-2); box-shadow: var(--dsw-elevation-prominent); }
       .dsh-pocket-config-dialog__head { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px 12px 20px; border-bottom: 1px solid var(--dsw-alias-border-l1); }
@@ -107,7 +112,7 @@ window.__ModuleLoader__.load({
         }
       }, [dialog.open])
       if (!dialog.open) return null
-      return h('div', { className: 'dsh-pocket-config-dialog' },
+      const panel = h('div', { className: 'dsh-pocket-config-dialog' },
         h('style', null, dialogStyles),
         h('div', { className: 'dsh-pocket-config-dialog__mask', 'aria-hidden': 'true', onClick: () => setConfigDialogOpen(false) }),
         h('div', { className: 'dsh-pocket-config-dialog__card', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('modalTitle') },
@@ -125,6 +130,8 @@ window.__ModuleLoader__.load({
           h('iframe', { className: 'dsh-pocket-config-dialog__frame', src: UI_URL, title: t('modalTitle') }),
         ),
       )
+      if (typeof ReactDOM?.createPortal === 'function') return ReactDOM.createPortal(panel, document.body)
+      return panel
     }
 
     function SummaryCard(props) {

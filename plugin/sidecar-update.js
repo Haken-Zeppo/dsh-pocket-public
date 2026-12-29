@@ -36,6 +36,7 @@ function projectArtifact(value) {
     sha256: value.sha256,
   }
   if (typeof value.fallbackUrl === 'string') out.fallbackUrl = value.fallbackUrl
+  if (typeof value.version === 'string') out.version = value.version
   if (value.delta && typeof value.delta === 'object' && !Array.isArray(value.delta)) {
     const d = value.delta
     out.delta = { baseVersion: d.baseVersion, size: d.size, url: d.url, sha256: d.sha256 }
@@ -168,12 +169,14 @@ export function rememberManifest(cacheFile, text, nowMs, publicKeyHex = MANIFEST
 }
 
 function describeUpdate(manifest, currentVersion, fromCache, selector) {
-  if (compareVersions(manifest.version, currentVersion) <= 0) {
-    return { status: 'upToDate', version: currentVersion, fromCache }
-  }
   const artifact = selectSidecarArtifact(manifest, selector)
   if (!artifact) return { status: 'failed', reason: '该版本没有适配当前设备的 sidecar 安装包', fromCache }
-  return { status: 'available', version: manifest.version, manifest, artifact, fromCache }
+  // 产物自带版本优先；没有时回退到 manifest 顶层 version（旧 manifest）。
+  const targetVersion = artifact.version || manifest.version
+  if (compareVersions(targetVersion, currentVersion) <= 0) {
+    return { status: 'upToDate', version: currentVersion, fromCache }
+  }
+  return { status: 'available', version: targetVersion, manifest, artifact, fromCache }
 }
 
 /**

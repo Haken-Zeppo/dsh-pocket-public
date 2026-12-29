@@ -195,6 +195,7 @@ pub struct RelayArtifact {
     pub fallback_url: Option<String>,
     pub size: u64,
     pub sha256: String,
+    pub version: Option<String>,
 }
 
 /// 从 manifest 里选当前平台/架构的 relay 二进制（url 文件名带 dsh-pocket-relay 以区别 sidecar）。
@@ -228,6 +229,10 @@ pub fn select_relay_artifact(
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_owned(),
+            version: item
+                .get("version")
+                .and_then(Value::as_str)
+                .map(str::to_owned),
         });
     }
     None
@@ -270,17 +275,19 @@ pub async fn check_for_update(
         .await
         .map_err(|e| format!("读取 manifest 失败: {e}"))?;
     let manifest = verify_manifest_text(&text)?;
-    let version = manifest
-        .get("version")
-        .and_then(Value::as_str)
-        .ok_or_else(|| "manifest 缺少 version".to_owned())?;
-    if compare_versions(version, env!("CARGO_PKG_VERSION")) <= 0 {
-        return Ok(None);
-    }
     let (platform, arch) = current_platform_arch();
     let artifact = select_relay_artifact(&manifest, platform, arch)
         .ok_or_else(|| format!("manifest 没有 {platform}/{arch} 的 relay 二进制"))?;
-    Ok(Some((version.to_owned(), artifact)))
+    // 产物自带版本优先；没有时回退到 manifest 顶层 version（旧 manifest）。
+    let version = artifact
+        .version
+        .clone()
+        .or_else(|| manifest.get("version").and_then(Value::as_str).map(str::to_owned))
+        .ok_or_else(|| "manifest 缺少 version".to_owned())?;
+    if compare_versions(&version, env!("CARGO_PKG_VERSION")) <= 0 {
+        return Ok(None);
+    }
+    Ok(Some((version, artifact)))
 }
 
 async fn download_and_verify(
