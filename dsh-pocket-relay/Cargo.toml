@@ -1,0 +1,45 @@
+# @author kongweiguang
+[package]
+name = "dsh-pocket-relay"
+version = "0.2.0"
+edition = "2024"
+rust-version = "1.98"
+authors = ["kongweiguang"]
+license = "GPL-3.0-or-later"
+description = "Self-hosted embedded Iroh Relay, QUIC address discovery, and STUN server for DSH Pocket."
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "matched-path", "tokio"] }
+blake3 = "1.8"
+bytes = "1"
+chrono = { version = "0.4", default-features = false, features = ["std", "clock", "serde"] }
+clap = { version = "4", features = ["derive", "env"] }
+http-body-util = "0.1"
+hyper = { version = "1", features = ["client", "http1"] }
+hyper-util = { version = "0.1", features = ["tokio"] }
+iroh-relay = { version = "1.7", features = ["server"] }
+rcgen = "0.14"
+# 遥测上报使用 reqwest 出站 JSON；rustls-no-provider 复用本 crate 已启用的 ring 提供方，避免引入 aws-lc-rs 的本地构建依赖。
+reqwest = { version = "0.13", default-features = false, features = ["json", "rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pki-types = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["fs", "macros", "net", "rt-multi-thread", "signal", "sync", "time"] }
+toml = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", default-features = false, features = ["env-filter", "fmt"] }
+url = "2"
+uuid = { version = "1", features = ["v4", "serde"] }
+zeroize = { version = "1", features = ["derive"] }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = ["Win32_Networking_WinSock", "Win32_System_IO"] }
+
+[dev-dependencies]
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+iroh = "1.5"
+noq = { version = "1.5", default-features = false, features = ["rustls", "ring", "runtime-tokio"] }
+reqwest = { version = "0.13", default-features = false, features = ["json"] }
+tempfile = "3"

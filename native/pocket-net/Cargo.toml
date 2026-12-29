@@ -1,0 +1,34 @@
+[package]
+name = "dsh-pocket-net"
+version = "0.2.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "DSH Pocket network message log and authentication primitives"
+
+[lib]
+name = "pocket_net"
+path = "src/lib.rs"
+
+[dependencies]
+blake3.workspace = true
+bytes.workspace = true
+getrandom.workspace = true
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+http = "1"
+nndesk-application.workspace = true
+nndesk-domain.workspace = true
+nndesk-protocol.workspace = true
+nndesk-transport.workspace = true
+reqwest.workspace = true
+rustls.workspace = true
+rustls-pki-types = "1"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tokio-websockets = { version = "0.13.3", default-features = false, features = ["client", "server"] }
+webpki-roots = "1"
+
+[dev-dependencies]
+iroh.workspace = true

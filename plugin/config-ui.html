@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title data-i18n="pageTitle">DSH Pocket 配置中心</title>
+  <link rel="stylesheet" href="/__dsh-pocket/ui/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skipToContent">跳到主要内容</a>
+
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="2.5" y="4" width="13" height="11" rx="2"/>
+            <path d="M6 19h6M9 15v4"/>
+            <rect x="16.5" y="10" width="5" height="9" rx="1.4"/>
+            <path d="M19 13.5h.01"/>
+          </svg>
+        </span>
+        <div class="brand-copy">
+          <h1 class="brand-title" data-i18n="pageTitle">DSH Pocket 配置中心</h1>
+          <p class="brand-sub" data-i18n="pageSubtitle">配对、管理手机与本机桥接设置</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="state-pill" id="bridge-state" role="status"></span>
+        <code class="topbar-endpoint mono" id="topbar-endpoint" title=""></code>
+        <button type="button" class="btn btn--ghost" id="refresh-btn" data-i18n="refresh">刷新</button>
+      </div>
+    </header>
+
+    <div class="layout">
+      <nav class="rail" aria-label="配置分区" data-i18n-attr="aria-label:navLabel">
+        <div class="rail-inner">
+          <button type="button" class="rail-item is-active" data-nav="pair" aria-current="page" aria-controls="section-pair">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/>
+            </svg>
+            <span data-i18n="navPair">配对连接</span>
+          </button>
+          <button type="button" class="rail-item" data-nav="devices" aria-controls="section-devices">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4"/>
+            </svg>
+            <span data-i18n="navDevices">已绑定手机</span>
+            <span class="rail-count" id="rail-device-count" hidden></span>
+          </button>
+          <button type="button" class="rail-item" data-nav="advanced" aria-controls="section-advanced">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/>
+            </svg>
+            <span data-i18n="navAdvanced">高级设置</span>
+          </button>
+          <div class="rail-foot">
+            <span class="rail-foot-label" data-i18n="endpointId">端点 ID</span>
+            <code class="rail-endpoint" id="rail-endpoint"></code>
+          </div>
+        </div>
+      </nav>
+
+      <main id="main" class="main">
+        <div class="main-inner">
+          <div id="global-notice" class="notice" role="status" aria-live="polite" hidden>
+            <span id="global-notice-text"></span>
+            <button type="button" class="notice-action" id="notice-discard" data-i18n="discard" hidden>放弃修改</button>
+          </div>
+
+          <section class="panel" id="section-pair" data-section="pair" aria-labelledby="pair-heading">
+            <div class="panel-head">
+              <h2 id="pair-heading" data-i18n="pairTitle">配对连接</h2>
+              <p data-i18n="pairIntro">填写中继地址后一键开启桥接，生成手机可扫描的二维码。</p>
+            </div>
+
+            <div class="field" id="field-relayServerUrl">
+              <label for="relayServerUrl" class="req" data-i18n="relayServerUrl">DSH Pocket Relay 服务器地址</label>
+              <input id="relayServerUrl" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="https://relay.example.com" aria-describedby="hint-relayServerUrl error-relayServerUrl">
+              <p class="hint" id="hint-relayServerUrl" data-i18n="relayServerHint">自建 Relay 服务的 HTTP(S) 根地址，首次配对必填。</p>
+              <p class="error" id="error-relayServerUrl" hidden></p>
+            </div>
+
+            <div class="pair-actions">
+              <button type="button" class="btn btn--primary btn--lg" id="pair-now" data-i18n="pairNow">一键配对并显示二维码</button>
+              <p class="hint" data-i18n="pairHint">自动补齐配对码并开启桥接，保存成功后立即显示二维码。</p>
+            </div>
+
+            <div class="qr-panel" id="qr-panel" hidden>
+              <div class="qr-frame" id="qr-svg" role="img" aria-label="DSH Pocket 绑定二维码" data-i18n-attr="aria-label:qrTitle"></div>
+              <div class="qr-meta">
+                <h3 data-i18n="qrTitle">扫码配对</h3>
+                <p class="hint" data-i18n="qrIntro">在手机 DSH Pocket 中点「绑定设备」，扫描这个二维码。</p>
+                <div class="qr-countdown">
+                  <span data-i18n="qrTimeLeft">自动隐藏倒计时</span>
+                  <strong id="qr-countdown" aria-live="off">2:00</strong>
+                </div>
+                <p class="warn" data-i18n="qrWarning">二维码含配对码，请勿外传。</p>
+                <div class="btn-row">
+                  <button type="button" class="btn btn--ghost" id="qr-refresh" data-i18n="refreshQr">刷新二维码</button>
+                  <button type="button" class="btn btn--ghost" id="qr-hide" data-i18n="hideQr">收起二维码</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel" id="section-devices" data-section="devices" aria-labelledby="devices-heading" hidden>
+            <div class="panel-head">
+              <h2 id="devices-heading" data-i18n="devicesTitle">已绑定手机</h2>
+              <p data-i18n="devicesIntro">管理已配对设备的名称、目录权限与绑定关系。</p>
+            </div>
+
+            <div class="permission-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>
+              </svg>
+              <p data-i18n="allowAllIntro">「允许访问所有目录」关闭时，手机只能访问文件根目录；开启后手机可浏览这台电脑上的其他目录。仅对信任的手机开启。</p>
+            </div>
+
+            <div id="devices-list" class="devices-list"></div>
+            <div id="devices-empty" class="empty" hidden>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4M9 6.5h6"/>
+              </svg>
+              <h3 data-i18n="devicesEmptyTitle">还没有绑定的手机</h3>
+              <p data-i18n="devicesEmptyHint">先用手机扫描配对二维码，绑定成功后设备会出现在这里。</p>
+              <button type="button" class="btn btn--primary" id="empty-go-pair" data-i18n="goPair">去配对</button>
+            </div>
+          </section>
+
+          <section class="panel" id="section-advanced" data-section="advanced" aria-labelledby="advanced-heading" hidden>
+            <div class="panel-head">
+              <h2 id="advanced-heading" data-i18n="advancedTitle">高级设置</h2>
+              <p data-i18n="advancedIntro">配对码、网络路径、文件根目录与本地服务选项。</p>
+            </div>
+
+            <div class="field" id="field-code">
+              <label for="code" class="req" data-i18n="code">配对码</label>
+              <div class="code-row">
+                <input id="code" class="mono" type="password" spellcheck="false" autocomplete="new-password" readonly aria-describedby="hint-code error-code">
+                <button type="button" class="btn btn--ghost" id="code-toggle" data-i18n="showCode">显示配对码</button>
+                <button type="button" class="btn btn--ghost" id="code-regenerate" data-i18n="regenerateCode">重新生成</button>
+              </div>
+              <p class="hint" id="hint-code" data-i18n="codeHint">本机随机生成，以明文保存在当前 profile 中，请像密码一样保管。</p>
+              <p class="error" id="error-code" hidden></p>
+            </div>
+
+            <div class="switch-row" id="field-relayOnly">
+              <div class="switch-copy">
+                <span class="label" id="label-relayOnly" data-i18n="relayOnly">只走中继</span>
+                <p class="hint" id="hint-relayOnly" data-i18n="relayOnlyHint">手机与电脑无法直连时保持开启。</p>
+              </div>
+              <button type="button" class="switch" id="relayOnly" role="switch" aria-labelledby="label-relayOnly" aria-describedby="hint-relayOnly"><span class="switch-thumb"></span></button>
+            </div>
+
+            <div class="field" id="field-deviceName">
+              <label for="deviceName" data-i18n="deviceName">设备名称</label>
+              <input id="deviceName" type="text" maxlength="40" spellcheck="false" autocomplete="off" aria-describedby="hint-deviceName">
+              <p class="hint" id="hint-deviceName" data-i18n="deviceNameHint">扫码后显示在手机上；留空则使用系统主机名。</p>
+            </div>
+
+            <div class="field" id="field-fileRoot">
+              <label for="fileRoot" data-i18n="fileRoot">文件根目录</label>
+              <input id="fileRoot" class="mono" type="text" spellcheck="false" autocomplete="off" aria-describedby="hint-fileRoot error-fileRoot">
+              <p class="hint" id="hint-fileRoot" data-i18n="fileRootHint">留空使用当前 DSH 工作区，文件浏览和传输限制在此目录内。</p>
+              <p class="error" id="error-fileRoot" hidden></p>
+            </div>
+
+            <div class="fields-grid">
+              <div class="field" id="field-targetPort">
+                <label for="targetPort" data-i18n="targetPort">DSH Web GUI 端口（备用）</label>
+                <input id="targetPort" class="mono" type="number" min="1" max="65535" step="1" inputmode="numeric" aria-describedby="hint-targetPort error-targetPort">
+                <p class="hint" id="hint-targetPort" data-i18n="targetPortHint">自动读取 DSH 端口；仅在自动检测不可用时使用。</p>
+                <p class="error" id="error-targetPort" hidden></p>
+              </div>
+              <div class="field" id="field-magpieWebPort">
+                <label for="magpieWebPort" data-i18n="magpieWebPort">Magpie Web 优先端口</label>
+                <input id="magpieWebPort" class="mono" type="number" min="1" max="65535" step="1" inputmode="numeric" aria-describedby="hint-magpieWebPort error-magpieWebPort">
+                <p class="hint" id="hint-magpieWebPort" data-i18n="magpieWebPortHint">自动探测时最先检查的端口，默认 3430。</p>
+                <p class="error" id="error-magpieWebPort" hidden></p>
+              </div>
+            </div>
+
+            <div class="switch-row" id="field-magpieWebEnabled">
+              <div class="switch-copy">
+                <span class="label" id="label-magpieWebEnabled" data-i18n="magpieWebEnabled">启用 Magpie Web</span>
+                <p class="hint" id="hint-magpieWebEnabled" data-i18n="magpieWebEnabledHint">自动发现本机 Magpie Web 并在手机「插件」页提供入口。</p>
+              </div>
+              <button type="button" class="switch" id="magpieWebEnabled" role="switch" aria-labelledby="label-magpieWebEnabled" aria-describedby="hint-magpieWebEnabled"><span class="switch-thumb"></span></button>
+            </div>
+
+            <div class="switch-row" id="field-magpieWebAutoStart">
+              <div class="switch-copy">
+                <span class="label" id="label-magpieWebAutoStart" data-i18n="magpieWebAutoStart">未运行时自动启动 Magpie Web</span>
+                <p class="hint" id="hint-magpieWebAutoStart" data-i18n="magpieWebAutoStartHint">没有可用实例时，在手机打开 Magpie 自动拉起本机服务。</p>
+              </div>
+              <button type="button" class="switch" id="magpieWebAutoStart" role="switch" aria-labelledby="label-magpieWebAutoStart" aria-describedby="hint-magpieWebAutoStart"><span class="switch-thumb"></span></button>
+            </div>
+          </section>
+
+          <section class="panel check-panel" aria-labelledby="check-heading">
+            <div class="panel-head panel-head--tight">
+              <h2 id="check-heading" data-i18n="checkTitle">保存检查</h2>
+              <p id="check-summary" data-i18n="checkPass">配置校验通过，可以保存。</p>
+            </div>
+            <ul id="check-list" class="check-list"></ul>
+          </section>
+
+          <div class="action-bar">
+            <div class="action-meta" id="draft-state" role="status"></div>
+            <div class="action-buttons">
+              <button type="button" class="btn btn--ghost" id="discard-btn" data-i18n="discard">放弃修改</button>
+              <button type="button" class="btn btn--primary" id="save-btn" data-i18n="save">保存配置</button>
+            </div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="aside" aria-labelledby="aside-heading">
+        <div class="aside-card">
+          <h2 id="aside-heading" data-i18n="summaryTitle">连接摘要</h2>
+          <dl class="summary-list">
+            <div class="summary-row">
+              <dt data-i18n="summaryBridge">桥接状态</dt>
+              <dd id="summary-enabled"></dd>
+            </div>
+            <div class="summary-row">
+              <dt data-i18n="endpointId">端点 ID</dt>
+              <dd class="mono" id="summary-endpoint"></dd>
+            </div>
+            <div class="summary-row">
+              <dt data-i18n="summaryPhones">已绑定手机</dt>
+              <dd id="summary-phones"></dd>
+            </div>
+            <div class="summary-row">
+              <dt data-i18n="summaryCode">配对码</dt>
+              <dd id="summary-code"></dd>
+            </div>
+            <div class="summary-row">
+              <dt data-i18n="summaryFileRoot">文件根目录</dt>
+              <dd class="mono" id="summary-root"></dd>
+            </div>
+          </dl>
+          <p class="aside-foot" data-i18n="summaryFoot">保存配置会应用到本机桥接。已绑定手机的权限变更立即生效。</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script defer src="/__dsh-pocket/ui/app.js"></script>
+</body>
+</html>

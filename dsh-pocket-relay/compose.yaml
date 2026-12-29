@@ -1,0 +1,31 @@
+# @author kongweiguang
+# 单机开箱版 Compose：默认仅在本机回环地址暴露 HTTP API，UDP QAD/STUN 端口直接发布。
+services:
+  dsh-pocket-relay:
+    build: .
+    image: dsh-pocket-relay:local
+    restart: unless-stopped
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      # 空串会被服务端安全过滤为 None；需要固定对外中继地址时再填写。
+      DSH_POCKET_RELAY_PUBLIC_RELAY_URL: ${PUBLIC_RELAY_URL:-}
+      # 实例遥测默认关闭；只有显式设为 on 才会向 ENDPOINT 上报。
+      DSH_POCKET_RELAY_ANALYTICS: ${DSH_POCKET_RELAY_ANALYTICS:-off}
+      DSH_POCKET_RELAY_ANALYTICS_ENDPOINT: ${DSH_POCKET_RELAY_ANALYTICS_ENDPOINT:-}
+      DSH_POCKET_RELAY_ANALYTICS_TOKEN: ${DSH_POCKET_RELAY_ANALYTICS_TOKEN:-}
+      DSH_POCKET_RELAY_ANALYTICS_INTERVAL_SECS: ${DSH_POCKET_RELAY_ANALYTICS_INTERVAL_SECS:-}
+      DSH_POCKET_RELAY_IMAGE_TAG: ${DSH_POCKET_RELAY_IMAGE_TAG:-}
+    ports:
+      - "${DSH_POCKET_RELAY_HTTP_BIND:-127.0.0.1:21116}:21116/tcp"
+      - "7842:7842/udp"
+      - "3478:3478/udp"
+      - "3479:3479/udp"
+    volumes:
+      - dsh-pocket-relay-data:/data
+
+volumes:
+  dsh-pocket-relay-data:

@@ -1,0 +1,65 @@
+{
+  "name": "@haken0302/dsh-pocket-bridge",
+  "version": "0.2.0",
+  "type": "module",
+  "description": "DSH Pocket Bridge exposes the running DSH Web GUI to DSH Pocket Console through DSH Pocket Relay.",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "dsh": "^0.3.0-rc.4 || ^0.4.0-rc.1"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "diag-log.js",
+    "diag-log.test.mjs",
+    "loopback-bridge.js",
+    "loopback-bridge.test.mjs",
+    "sidecar-runtime.js",
+    "orphan-sidecars.js",
+    "orphan-sidecars.test.mjs",
+    "pocket-notifier.js",
+    "pocket-notifier.test.mjs",
+    "pocket-push.js",
+    "pocket-push.test.mjs",
+    "bridge-session.js",
+    "bridge-session.test.mjs",
+    "client-settings.test.mjs",
+    "magpie-auto.js",
+    "magpie-auto.test.mjs",
+    "bin/",
+    "config-ui.html",
+    "config-ui.css",
+    "config-ui.js",
+    "qrcode.js",
+    "client.js",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md"
+  ],
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "^3.20.1"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-ui-settings"
+      ]
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}

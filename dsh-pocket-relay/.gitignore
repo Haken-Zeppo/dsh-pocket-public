@@ -1,0 +1,21 @@
+# Build and packaging output
+/target/
+/dist/
+
+# Runtime data
+/data/
+/logs/
+*.db
+*.db-shm
+*.db-wal
+*.local
+
+# Local environment
+.env
+.env.*
+!.env.example
+
+# Editor and local tooling
+.vscode/*
+!.vscode/extensions.json
+.codegraph/

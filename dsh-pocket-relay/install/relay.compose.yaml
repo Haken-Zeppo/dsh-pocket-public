@@ -1,0 +1,76 @@
+# DSH Pocket Relay 一键部署编排：relay + Caddy 自动 HTTPS（Docker 模式）。
+# 由 dsh-pocket-relay/install/install.sh 管理；升级请执行 install.sh --upgrade --mode docker。
+name: dsh-pocket-relay
+
+services:
+  dsh-pocket-relay:
+    image: ghcr.io/Haken-Zeppo/dsh-pocket-relay:${DSH_POCKET_RELAY_IMAGE_TAG:-latest}
+    restart: unless-stopped
+    stop_grace_period: 20s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      # 对外通告的中继地址；必须与域名一致，客户端据此连接。
+      DSH_POCKET_RELAY_PUBLIC_RELAY_URL: "${PUBLIC_RELAY_URL:?请在 .env 中设置 PUBLIC_RELAY_URL}"
+      # 只信任 Caddy 容器地址发来的 X-Forwarded-* 头。
+      DSH_POCKET_RELAY_TRUSTED_PROXIES: "${DSH_POCKET_RELAY_CADDY_IP:-172.30.250.2}/32"
+      DSH_POCKET_RELAY_ANALYTICS: "${DSH_POCKET_RELAY_ANALYTICS:-off}"
+      DSH_POCKET_RELAY_ANALYTICS_ENDPOINT: "${DSH_POCKET_RELAY_ANALYTICS_ENDPOINT:-}"
+      DSH_POCKET_RELAY_ANALYTICS_TOKEN: "${DSH_POCKET_RELAY_ANALYTICS_TOKEN:-}"
+      DSH_POCKET_RELAY_ANALYTICS_INTERVAL_SECS: "${DSH_POCKET_RELAY_ANALYTICS_INTERVAL_SECS:-}"
+      # 供 relay 上报当前部署的镜像标签；与上方 image 的 tag 一致。
+      DSH_POCKET_RELAY_IMAGE_TAG: "${DSH_POCKET_RELAY_IMAGE_TAG:-latest}"
+    ports:
+      # HTTP API 只绑定宿主机回环，由 Caddy 对外提供 HTTPS。
+      - "127.0.0.1:21116:21116/tcp"
+      # QAD 与 STUN 由客户端直连宿主机，无法经过 HTTP 反向代理。
+      - "7842:7842/udp"
+      - "3478:3478/udp"
+      - "3479:3479/udp"
+    volumes:
+      - relay_data:/data
+    networks:
+      - proxy
+    healthcheck:
+      # 复用镜像内二进制自带的健康探针；镜像里没有 curl/wget。
+      test: ["CMD", "/usr/local/bin/dsh-pocket-relay", "--healthcheck", "--bind", "127.0.0.1:21116"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    depends_on:
+      dsh-pocket-relay:
+        condition: service_healthy
+    environment:
+      DSH_POCKET_RELAY_DOMAIN: "${DSH_POCKET_RELAY_DOMAIN:?请在 .env 中设置 DSH_POCKET_RELAY_DOMAIN}"
+    ports:
+      - "80:80/tcp"
+      - "443:443/tcp"
+      # HTTP/3；不使用 HTTP/3 时可在安全组保持关闭。
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks:
+      proxy:
+        ipv4_address: "${DSH_POCKET_RELAY_CADDY_IP:-172.30.250.2}"
+
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: "${DSH_POCKET_RELAY_PROXY_SUBNET:-172.30.250.0/24}"
+
+volumes:
+  relay_data:
+  caddy_data:
+  caddy_config:

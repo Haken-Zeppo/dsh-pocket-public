@@ -1,0 +1,23 @@
+- insert:
+    - id: dsh-pocket-bridge
+      name: '@haken0302/dsh-pocket-bridge'
+      config:
+        enabled: false
+        relayServerUrl: ''
+        relayOnly: false
+        sidecarPath: ''
+        statePath: ''
+        endpointId: ''
+        pushGatewayUrl: ''
+        pushGatewayToken: ''
+        pushGatewayEndpointId: ''
+        code: ''
+        deviceName: ''
+        fileRoot: ''
+        allowAllDirectoriesPhones: []
+        phoneNames: {}
+        targetHost: '127.0.0.1'
+        targetPort: 57917
+        magpieWebEnabled: true
+        magpieWebPort: 3430
+        magpieWebAutoStart: true

@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DSH Pocket 桥接",
+    "description": "在 DSH Desktop 内运行，把原生 DSH Web GUI 经 WebSocket 中继暴露给 DSH Pocket Console。在 Plugins 的 DSH Pocket Bridge 配置页设置中继地址、配对码和目标端口，手机端必须使用相同配对码。仅安装在可信设备，生产环境使用 wss 中继地址。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}
