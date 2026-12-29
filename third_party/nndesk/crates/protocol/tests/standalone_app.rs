@@ -88,7 +88,7 @@ fn standalone_messages_round_trip() {
             executable_path: "app.exe".into(),
         },
     ];
-    assert_eq!(MAX_CONTROL_MESSAGE_DISCRIMINANT, 75);
+    assert_eq!(MAX_CONTROL_MESSAGE_DISCRIMINANT, 76);
     assert_eq!((FEAT_STANDALONE_APP, FEAT_APP_ICONS), (128, 256));
     assert_eq!(FEAT_STANDALONE_LIVE_PREVIEW, 1 << 11);
     assert_eq!(FEAT_STANDALONE_INPUT_EPOCH, 1 << 13);
