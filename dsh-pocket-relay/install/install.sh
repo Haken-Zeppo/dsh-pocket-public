@@ -87,11 +87,12 @@ fi
 
 RELAY_USER="dsh-pocket-relay"
 RELAY_GROUP="dsh-pocket-relay"
-NATIVE_BIN="$ROOT_PREFIX/usr/local/bin/dsh-pocket-relay"
+NATIVE_DATA_DIR="$ROOT_PREFIX/var/lib/dsh-pocket-relay"
+# 二进制放在 StateDirectory 内，使服务用户在 ProtectSystem=strict 下能原地替换并自更新。
+NATIVE_BIN="$NATIVE_DATA_DIR/bin/dsh-pocket-relay"
 NATIVE_CONFIG_DIR="$ROOT_PREFIX/etc/dsh-pocket-relay"
 NATIVE_CONFIG="$NATIVE_CONFIG_DIR/relay.toml"
 NATIVE_STATE="$NATIVE_CONFIG_DIR/install-state"
-NATIVE_DATA_DIR="$ROOT_PREFIX/var/lib/dsh-pocket-relay"
 NATIVE_UNIT_DIR="$ROOT_PREFIX/etc/systemd/system"
 NATIVE_UNIT="$NATIVE_UNIT_DIR/dsh-pocket-relay.service"
 CADDY_SYSTEM_DIR="$ROOT_PREFIX/etc/caddy"
@@ -1991,6 +1992,10 @@ ensure_relay_user_and_dirs() {
   fi
   chmod 0700 "$NATIVE_DATA_DIR" || die "无法设置数据目录权限 0700：$NATIVE_DATA_DIR"
   mkdir -p "$(dirname "$NATIVE_BIN")" || die "无法创建二进制目录：$(dirname "$NATIVE_BIN")"
+  if ! chown "$RELAY_USER:$RELAY_GROUP" "$(dirname "$NATIVE_BIN")"; then
+    die "无法设置二进制目录属主（$RELAY_USER:$RELAY_GROUP）：$(dirname "$NATIVE_BIN")"
+  fi
+  chmod 0700 "$(dirname "$NATIVE_BIN")" || die "无法设置二进制目录权限 0700：$(dirname "$NATIVE_BIN")"
   mkdir -p "$NATIVE_UNIT_DIR" || die "无法创建 systemd 单元目录：$NATIVE_UNIT_DIR"
 }
 
@@ -2542,9 +2547,11 @@ install_native_relay_binary() {
   local stage="$WORK_DIR/dsh-pocket-relay" target_tmp=""
   target_tmp="$NATIVE_BIN.new.$$"
   mkdir -p "$(dirname "$NATIVE_BIN")" || die "无法创建二进制目录：$(dirname "$NATIVE_BIN")"
+  chown "$RELAY_USER:$RELAY_GROUP" "$(dirname "$NATIVE_BIN")" 2>/dev/null || true
+  chmod 0700 "$(dirname "$NATIVE_BIN")" 2>/dev/null || true
   cp "$stage" "$target_tmp" || die "无法写入临时二进制：$target_tmp"
   chmod 0755 "$target_tmp" || die "无法设置临时二进制权限：$target_tmp"
-  chown root:root "$target_tmp" 2>/dev/null || true
+  chown "$RELAY_USER:$RELAY_GROUP" "$target_tmp" 2>/dev/null || true
   if ! mv -f "$target_tmp" "$NATIVE_BIN"; then
     rm -f "$target_tmp" 2>/dev/null || true
     die "替换 relay 二进制失败：$NATIVE_BIN"

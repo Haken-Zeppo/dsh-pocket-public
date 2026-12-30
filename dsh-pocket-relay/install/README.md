@@ -14,7 +14,7 @@ sudo bash install.sh --domain relay.example.com
 
 |  | native（默认） | Docker（`--docker` / `--mode docker`） |
 | --- | --- | --- |
-| relay 运行方式 | systemd 服务 `dsh-pocket-relay.service`，直接运行 `/usr/local/bin/dsh-pocket-relay` | `docker compose` 服务 `dsh-pocket-relay` 容器 |
+| relay 运行方式 | systemd 服务 `dsh-pocket-relay.service`，直接运行 `/var/lib/dsh-pocket-relay/bin/dsh-pocket-relay` | `docker compose` 服务 `dsh-pocket-relay` 容器 |
 | HTTPS | 系统 Caddy 服务 + `/etc/caddy/Caddyfile` | `caddy:2-alpine` 容器 |
 | 额外运行时 | 无 | Docker Engine / dockerd / containerd |
 | 大致内存 | relay 约 5 MB + Caddy 数十 MB | 在 native 的 relay + Caddy 之外，还要常驻 dockerd/containerd 约 60–100 MB，并多一层容器开销 |
@@ -154,7 +154,7 @@ manifest 与 GitHub Release 路径都只接受裸二进制（无压缩包），�
 
 | 路径 | 说明 |
 | --- | --- |
-| `/usr/local/bin/dsh-pocket-relay` | relay 二进制，`0755`，属主 root；通过临时文件替换，运行中也能安全升级。 |
+| `/var/lib/dsh-pocket-relay/bin/dsh-pocket-relay` | relay 二进制，`0755`，属主 `dsh-pocket-relay`；位于服务用户可写的 `StateDirectory` 内，通过临时文件替换，脚本升级与 relay 内置自动更新都能原地替换。 |
 | `/etc/dsh-pocket-relay/relay.toml` | relay 配置，`0640`，`root:dsh-pocket-relay`。 |
 | `/etc/dsh-pocket-relay/install-state` | 安装脚本的少量状态记录（例如 Caddy 是否由本脚本安装、是否由本脚本创建了 caddy 单元/用户），供卸载安全清理。 |
 | `/var/lib/dsh-pocket-relay` | relay 数据目录，`0700`，属主 `dsh-pocket-relay`；保存 QAD 证书、私钥与遥测实例 ID。 |
@@ -206,7 +206,7 @@ Wants=network-online.target
 Type=simple
 User=dsh-pocket-relay
 Group=dsh-pocket-relay
-ExecStart=/usr/local/bin/dsh-pocket-relay --config /etc/dsh-pocket-relay/relay.toml
+ExecStart=/var/lib/dsh-pocket-relay/bin/dsh-pocket-relay --config /etc/dsh-pocket-relay/relay.toml
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=15
@@ -255,7 +255,7 @@ sudo bash install.sh --upgrade --version 0.2.5      # 升级/重装到指定版�
 sudo bash install.sh --upgrade --binary ./new-relay # 用本地二进制替换并重启
 ```
 
-升级步骤：检查已有安装 → 解析目标版本（最新 API，或 `--version`，或 `--binary`）→ 下载并校验 SHA256SUMS（`--binary` 跳过下载）→ 通过临时文件原子替换 `/usr/local/bin/dsh-pocket-relay` → `systemctl restart dsh-pocket-relay` → 轮询健康接口。**不会改写 `relay.toml`、`install-state`、Caddyfile、systemd 单元，也不会触碰数据目录与 Caddy 配置/证书**。如果已安装版本与目标版本相同，会提示「将重新安装同一版本」但仍允许重装。健康检查失败时会打印 `journalctl -u dsh-pocket-relay -n 50` 并以非 0 退出。
+升级步骤：检查已有安装 → 解析目标版本（admin manifest 或 GitHub 回退，或 `--version`，或 `--binary`）→ 下载并校验 SHA256SUMS / manifest sha256（`--binary` 跳过下载）→ 通过临时文件原子替换 `/var/lib/dsh-pocket-relay/bin/dsh-pocket-relay` → `systemctl restart dsh-pocket-relay` → 轮询健康接口。**不会改写 `relay.toml`、`install-state`、Caddyfile、systemd 单元，也不会触碰数据目录与 Caddy 配置/证书**。如果已安装版本与目标版本相同，会提示「将重新安装同一版本」但仍允许重装。健康检查失败时会打印 `journalctl -u dsh-pocket-relay -n 50` 并以非 0 退出。
 
 ### native 卸载
 
@@ -268,7 +268,7 @@ sudo bash install.sh --mode native --uninstall
 卸载会：
 
 1. `systemctl disable --now dsh-pocket-relay`，删除 `/etc/systemd/system/dsh-pocket-relay.service`，执行 `systemctl daemon-reload`；
-2. 删除 `/usr/local/bin/dsh-pocket-relay`；
+2. 删除 `/var/lib/dsh-pocket-relay/bin/dsh-pocket-relay`；
 3. 恢复或清理 Caddyfile：若存在本脚本创建的备份 `Caddyfile.bak-dsh-pocket-*`，恢复最近的一份；否则如果当前 Caddyfile 带有本脚本的标记就移除；不是本脚本生成的用户文件保持不动；
 4. 清理 Caddy：仅当 Caddy 是此前由本脚本安装/接管时 `systemctl disable --now caddy`；删除带本脚本标记的 `/etc/systemd/system/caddy.service`；若 Caddy 二进制是脚本下载安装的则删除 `/usr/local/bin/caddy`；若 caddy 用户/组是脚本创建的则删除。**通过 apt 安装的 Caddy 软件包、其单元与用户会保留**（只停用服务）；用户原本就有的 Caddy 服务与配置不会被停用或删除，只会在恢复原 Caddyfile 后尝试 reload；
 5. 重置 `install-state` 中的 Caddy 归属记录。

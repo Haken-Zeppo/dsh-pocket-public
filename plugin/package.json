@@ -1,6 +1,6 @@
 {
   "name": "@haken0302/dsh-pocket-bridge",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "type": "module",
   "description": "DSH Pocket Bridge exposes the running DSH Web GUI to DSH Pocket Console through DSH Pocket Relay.",
   "license": "GPL-3.0-only",
