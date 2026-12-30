@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSH Pocket 桥接",
-    "description": "在 DSH Desktop 内运行，把原生 DSH Web GUI 经 WebSocket 中继暴露给 DSH Pocket Console。在 Plugins 的 DSH Pocket Bridge 配置页设置中继地址、配对码和目标端口，手机端必须使用相同配对码。仅安装在可信设备，生产环境使用 wss 中继地址。",
+    "description": "在 DSH 内运行，把本机 DSH Web GUI 通过端到端加密的 QUIC 隧道交给已配对的 DSH Pocket 手机：直连优先，自建 DSH Pocket Relay 兜底。支持扫码配对、限定目录的文件浏览与传输、Magpie Web 入口和手机通知。在「设置 → DSH Pocket」或插件行配置入口填写中继地址并一键生成配对码；不读取会话正文与 DSH 登录凭据。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

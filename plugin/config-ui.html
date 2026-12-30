@@ -13,11 +13,9 @@
     <header class="topbar">
       <div class="brand">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2.5" y="4" width="13" height="11" rx="2"/>
-            <path d="M6 19h6M9 15v4"/>
-            <rect x="16.5" y="10" width="5" height="9" rx="1.4"/>
-            <path d="M19 13.5h.01"/>
+          <svg viewBox="0 0 256 256" fill="none">
+            <path fill="#4176E6" d="M 128 28 C 137.43 99.7 156.3 118.57 228 128 C 156.3 137.43 137.43 156.3 128 228 C 118.57 156.3 99.7 137.43 28 128 C 99.7 118.57 118.57 99.7 128 28 Z"/>
+            <path fill="#4176E6" d="M 203.01 35.47 C 205.5 54.4 210.48 59.38 229.41 61.87 C 210.48 64.36 205.5 69.34 203.01 88.27 C 200.52 69.34 195.54 64.36 176.61 61.87 C 195.54 59.38 200.52 54.4 203.01 35.47 Z"/>
           </svg>
         </span>
         <div class="brand-copy">
@@ -37,21 +35,37 @@
       <nav class="rail" aria-label="配置分区" data-i18n-attr="aria-label:navLabel">
         <div class="rail-inner">
           <button type="button" class="rail-item is-active" data-nav="pair" aria-current="page" aria-controls="section-pair">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v3M14 20h6"/>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/>
+              <path d="M17 3h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z"/>
+              <path d="M4 16h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1Z"/>
+              <path d="M21 16h-3a2 2 0 0 0-2 2v3"/>
+              <path d="M21 21v.01"/>
+              <path d="M12 7v3a2 2 0 0 1-2 2H7"/>
+              <path d="M3 12h.01"/>
+              <path d="M12 3h.01"/>
+              <path d="M12 16v.01"/>
+              <path d="M16 12h1"/>
+              <path d="M21 12v.01"/>
+              <path d="M12 21v-1"/>
             </svg>
             <span data-i18n="navPair">配对连接</span>
           </button>
           <button type="button" class="rail-item" data-nav="devices" aria-controls="section-devices">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4"/>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 18h6"/>
+              <path d="M6 18h.01"/>
+              <path d="M8 6h1"/>
+              <path d="M4 14H20A2 2 0 0 1 22 16V20A2 2 0 0 1 20 22H4A2 2 0 0 1 2 20V16A2 2 0 0 1 4 14Z"/>
+              <path d="M6 2H18A2 2 0 0 1 20 4V12A2 2 0 0 1 18 14H6A2 2 0 0 1 4 12V4A2 2 0 0 1 6 2Z"/>
             </svg>
             <span data-i18n="navDevices">已绑定手机</span>
             <span class="rail-count" id="rail-device-count" hidden></span>
           </button>
           <button type="button" class="rail-item" data-nav="advanced" aria-controls="section-advanced">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h16"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/>
+              <path d="M12 9A3 3 0 1 0 12 15A3 3 0 1 0 12 9Z"/>
             </svg>
             <span data-i18n="navAdvanced">高级设置</span>
           </button>
@@ -112,16 +126,22 @@
             </div>
 
             <div class="permission-note">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2Z"/>
+                <path d="M12 16v-4"/>
+                <path d="M12 8h.01"/>
               </svg>
               <p data-i18n="allowAllIntro">「允许访问所有目录」关闭时，手机只能访问文件根目录；开启后手机可浏览这台电脑上的其他目录。仅对信任的手机开启。</p>
             </div>
 
             <div id="devices-list" class="devices-list"></div>
             <div id="devices-empty" class="empty" hidden>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10 18h4M9 6.5h6"/>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 18h6"/>
+                <path d="M6 18h.01"/>
+                <path d="M8 6h1"/>
+                <path d="M4 14H20A2 2 0 0 1 22 16V20A2 2 0 0 1 20 22H4A2 2 0 0 1 2 20V16A2 2 0 0 1 4 14Z"/>
+                <path d="M6 2H18A2 2 0 0 1 20 4V12A2 2 0 0 1 18 14H6A2 2 0 0 1 4 12V4A2 2 0 0 1 6 2Z"/>
               </svg>
               <h3 data-i18n="devicesEmptyTitle">还没有绑定的手机</h3>
               <p data-i18n="devicesEmptyHint">先用手机扫描配对二维码，绑定成功后设备会出现在这里。</p>

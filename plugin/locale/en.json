@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSH Pocket Bridge",
-    "description": "Runs inside DSH Desktop and exposes the native DSH Web GUI through a WebSocket relay so DSH Pocket Console can open it on a phone. Open the DSH Pocket Bridge settings from Plugins to configure the relay URL, pairing code and target port; the phone and this plugin must use the same code. Only install it on trusted machines and use wss relay URLs in production.",
+    "description": "Runs inside DSH and exposes the local DSH Web GUI to paired DSH Pocket phones over an end-to-end encrypted QUIC tunnel: direct connection first, with your self-hosted DSH Pocket Relay as fallback. Includes QR pairing, file browsing and transfer within a configured root, a Magpie Web entry, and phone notifications. Open Settings → DSH Pocket or the plugin row configuration to set the Relay URL and generate a pairing code; session content and DSH login credentials stay on this machine.",
     "detail": "docs/DETAIL.md"
   }
 }
