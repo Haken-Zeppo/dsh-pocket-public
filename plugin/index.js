@@ -20,8 +20,7 @@ export const Config = z.object({
   relayServerUrl: z.string().default('').volatile(),
   relayOnly: z.boolean().default(false).volatile(),
   sidecarPath: z.string().default('').volatile(),
-  autoUpdate: z.boolean().default(true).volatile(),
-  sidecarAutoUpdate: z.boolean().optional().volatile(),
+  sidecarAutoUpdate: z.boolean().default(true).volatile(),
   statePath: z.string().default('').volatile(),
   endpointId: z.string().default('').volatile(),
   pushGatewayUrl: z.string().default('').volatile(),
@@ -148,7 +147,7 @@ function readConfig(config, fallbackFileRoot = os.homedir()) {
     relayServerUrl,
     relayOnly,
     sidecarPath,
-    autoUpdate: config.autoUpdate !== undefined ? config.autoUpdate !== false : config.sidecarAutoUpdate !== false,
+    autoUpdate: config.sidecarAutoUpdate !== false,
     statePath,
   }
 }
@@ -169,7 +168,7 @@ function snapshotConfig(config = {}) {
     relayServerUrl: read('relayServerUrl', ''),
     relayOnly: read('relayOnly', false),
     sidecarPath: read('sidecarPath', ''),
-    autoUpdate: read('autoUpdate', read('sidecarAutoUpdate', true)) !== false,
+    autoUpdate: read('sidecarAutoUpdate', true) !== false,
     statePath: read('statePath', ''),
     code: read('code', ''),
     targetHost: read('targetHost', '127.0.0.1'),

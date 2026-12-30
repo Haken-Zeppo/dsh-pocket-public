@@ -37,7 +37,7 @@ DSH Pocket Bridge 是 DSH 的桌面插件。它把当前 DSH Web GUI 暴露给�
         relayServerUrl: ''
         relayOnly: false
         sidecarPath: ''
-        autoUpdate: true
+        sidecarAutoUpdate: true
         statePath: ''
         endpointId: ''
         pushGatewayUrl: ''
@@ -65,7 +65,7 @@ DSH Pocket Bridge 是 DSH 的桌面插件。它把当前 DSH Web GUI 暴露给�
   - 对某台手机开启「允许访问所有目录」后，该手机的浏览、下载与上传不再限制在 `fileRoot` 内；关闭后立即恢复限制。该权限只影响文件访问范围，不改变配对码或 DSH 登录权限。
   - 解除绑定会把它从 `<statePath>.trusted.json` 白名单移除并断开当前会话，下次连接需要重新扫码或输入配对码。
 - `targetPort` 仅在无法自动检测时作为备用值。
-- `autoUpdate` 控制插件本体与 sidecar 的统一自动更新：启动时检查 npm 上的插件新版本与签名 manifest 中的 sidecar 资产，有新版本时自动应用；本地路径或 Git 安装的插件只更新 sidecar，不自动替换插件代码。
+- `sidecarAutoUpdate` 控制插件本体与 sidecar 的统一自动更新：启动时检查 npm 上的插件新版本与签名 manifest 中的 sidecar 资产，有新版本时自动应用；本地路径或 Git 安装的插件只更新 sidecar，不自动替换插件代码。
 - `sidecarPath`、`statePath` 可覆盖随包 sidecar 和持久身份文件的位置。默认身份文件为 `~/.dsh-pocket/endpoint.secret`，健康缓存为同目录的 `endpoint.secret.health.json`。
 - `pushGatewayUrl`、`pushGatewayToken`、`pushGatewayEndpointId` 三项齐全时，`notify-alert` 会另报 Push Gateway 的 `/api/v1/push/event`；`pushGatewayEndpointId` 留空时依次用 `endpointId` 和 sidecar 就绪后的端点 ID。缺任一项时 no-op，上报失败不影响本地隧道通知。
 - `magpieWebEnabled` 默认开启：插件自动探测本机 Magpie Web、匹配登录 key，并向手机上报真实可用状态；可用状态变化时会主动推给已连接的手机，不用重连。

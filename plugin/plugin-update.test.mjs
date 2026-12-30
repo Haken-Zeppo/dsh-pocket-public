@@ -39,7 +39,7 @@ test('updatePluginIfAvailable installs the newest registry version', async t => 
   const stateFile = await tempStateFile(t)
   const calls = []
   const pluginManager = {
-    async listBundles() { return [{ name: '@haken0302/dsh-pocket-bridge', update: 'registry' }] },
+    async listBundles() { return [{ name: '@haken0302/dsh-pocket-bridge', installed: true, official: false, source: '@haken0302/dsh-pocket-bridge@0.2.4' }] },
     async listVersions() {
       return { status: 'listed', installed: '0.2.4', versions: [{ version: '0.2.5' }, { version: '0.2.4' }] }
     },
@@ -72,8 +72,8 @@ test('updatePluginIfAvailable installs the newest registry version', async t => 
 test('updatePluginIfAvailable skips local and git bundles', async t => {
   const stateFile = await tempStateFile(t)
   const pluginManager = {
-    async listBundles() { return [{ name: 'p', update: 'git', source: 'git' }] },
-    async listVersions() { throw new Error('should not be called') },
+    async listBundles() { return [{ name: 'p', installed: true, official: false, source: 'git+https://example.com/p.git#0123456789abcdef0123456789abcdef01234567' }] },
+    async listVersions() { return { status: 'refused', problem: 'not-updatable', reason: 'git' } },
     async updateBundle() { throw new Error('should not be called') },
   }
   const result = await updatePluginIfAvailable({
@@ -83,6 +83,31 @@ test('updatePluginIfAvailable skips local and git bundles', async t => {
     stateFile,
   })
   assert.equal(result.status, 'not-updatable')
+})
+
+test('updatePluginIfAvailable treats a failed application as failure', async t => {
+  const stateFile = await tempStateFile(t)
+  const pluginManager = {
+    async listBundles() { return [{ name: 'p', installed: true, official: false, source: 'p@0.2.4' }] },
+    async listVersions() { return { status: 'listed', installed: '0.2.4', versions: [{ version: '0.2.5' }] } },
+    async updateBundle() {
+      return {
+        from: '0.2.4',
+        to: '0.2.5',
+        step: 'install',
+        result: { application: 'failed', error: { code: 'operation-error', diagnostic: 'load failed' } },
+      }
+    },
+  }
+  const result = await updatePluginIfAvailable({
+    pluginManager,
+    name: 'p',
+    currentVersion: '0.2.4',
+    stateFile,
+  })
+  assert.equal(result.status, 'failed')
+  assert.equal(result.version, '0.2.5')
+  assert.equal(result.reason, 'load failed')
 })
 
 test('updatePluginIfAvailable reports unavailable without a manager', async t => {

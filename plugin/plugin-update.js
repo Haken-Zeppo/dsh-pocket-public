@@ -66,7 +66,7 @@ export async function updatePluginIfAvailable({
     return { status: 'failed', reason: error?.message || String(error) }
   }
   const bundle = Array.isArray(bundles) ? bundles.find(item => item && item.name === name) : undefined
-  if (!bundle || bundle.update !== 'registry') {
+  if (!bundle || bundle.installed !== true || bundle.official === true || typeof bundle.source !== 'string' || bundle.readOnlyReason) {
     return { status: 'not-updatable', source: bundle?.source }
   }
   let list
@@ -76,13 +76,25 @@ export async function updatePluginIfAvailable({
     return { status: 'failed', reason: error?.message || String(error) }
   }
   if (!list || list.status !== 'listed') {
-    return { status: 'check-failed', reason: list?.reason || '版本列表不可用' }
+    return {
+      status: list?.problem === 'not-updatable' ? 'not-updatable' : 'check-failed',
+      reason: list?.reason || '版本列表不可用',
+    }
   }
   const target = pickPluginUpdate(list.versions, currentVersion)
   if (!target) return { status: 'up-to-date', installed: currentVersion }
   try {
     const result = await pluginManager.updateBundle(name, target.version)
-    return { status: 'updated', from: currentVersion, version: target.version, result }
+    const application = result?.result?.application
+    if (application !== 'applied' && application !== 'restart-required') {
+      return {
+        status: 'failed',
+        version: target.version,
+        reason: result?.result?.error?.diagnostic || application || '安装未生效',
+        result,
+      }
+    }
+    return { status: 'updated', from: currentVersion, version: target.version, restartRequired: application === 'restart-required', result }
   } catch (error) {
     return { status: 'failed', version: target.version, reason: error?.message || String(error) }
   }

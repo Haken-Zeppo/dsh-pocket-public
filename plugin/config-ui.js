@@ -77,8 +77,8 @@
       magpieWebPortHint: 'Checked first during discovery. Defaults to 3430.',
       magpieWebAutoStart: 'Start Magpie Web when not running',
       magpieWebAutoStartHint: 'Start a local instance on demand when the phone opens Magpie.',
-      autoUpdate: 'Auto-update',
-      autoUpdateHint: 'Check the plugin package and its signed Sidecar on startup, and apply newer versions automatically.',
+      sidecarAutoUpdate: 'Auto-update',
+      sidecarAutoUpdateHint: 'Check the plugin package and its signed Sidecar on startup, and apply newer versions automatically.',
       guideTitle: 'How to use DSH Pocket',
       guideIntro: 'No public Relay is bundled. Deploy your own DSH Pocket Relay, then pair it with your phone by QR code.',
       guideStep1Title: '1. Deploy a Relay on your Linux server',
@@ -214,8 +214,8 @@
       magpieWebPortHint: '自动探测时最先检查的端口，默认 3430。',
       magpieWebAutoStart: '未运行时自动启动 Magpie Web',
       magpieWebAutoStartHint: '没有可用实例时，在手机打开 Magpie 自动拉起本机服务。',
-      autoUpdate: '自动更新',
-      autoUpdateHint: '启动时检查插件本体与已签名的 Sidecar，有新版本时自动更新。',
+      sidecarAutoUpdate: '自动更新',
+      sidecarAutoUpdateHint: '启动时检查插件本体与已签名的 Sidecar，有新版本时自动更新。',
       guideTitle: '使用指南',
       guideIntro: '项目不内置公共中继。先部署自己的 DSH Pocket Relay，再与手机扫码配对。',
       guideStep1Title: '1. 在自有 Linux 服务器一键部署中继',
@@ -287,11 +287,11 @@
     magpieWebEnabled: true,
     magpieWebPort: 3430,
     magpieWebAutoStart: true,
-    autoUpdate: true,
+    sidecarAutoUpdate: true,
   }
   const CONFIG_FIELDS = [
     'enabled', 'relayServerUrl', 'relayOnly', 'code',
-    'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'autoUpdate',
+    'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'sidecarAutoUpdate',
   ]
   const PLACEHOLDER_CODE = 'CHANGE-ME-SECRET'
   const DRAFT_KEY = 'dsh-pocket-config-draft'
@@ -334,7 +334,7 @@
       magpieWebEnabled: source.magpieWebEnabled !== false,
       magpieWebPort: String(source.magpieWebPort ?? defaults.magpieWebPort),
       magpieWebAutoStart: source.magpieWebAutoStart !== false,
-      autoUpdate: source.autoUpdate !== undefined ? source.autoUpdate !== false : source.sidecarAutoUpdate !== false,
+      sidecarAutoUpdate: source.sidecarAutoUpdate !== false,
     }
   }
 
@@ -350,7 +350,7 @@
       magpieWebEnabled: draft.magpieWebEnabled === true,
       magpieWebPort: Number(draft.magpieWebPort),
       magpieWebAutoStart: draft.magpieWebAutoStart !== false,
-      autoUpdate: draft.autoUpdate !== false,
+      sidecarAutoUpdate: draft.sidecarAutoUpdate !== false,
     }
   }
 
@@ -547,11 +547,11 @@
       ['relayOnly', draft.relayOnly],
       ['magpieWebEnabled', draft.magpieWebEnabled],
       ['magpieWebAutoStart', draft.magpieWebAutoStart],
-      ['autoUpdate', draft.autoUpdate],
+      ['sidecarAutoUpdate', draft.sidecarAutoUpdate],
     ]) {
       $(id).setAttribute('aria-checked', value === true ? 'true' : 'false')
     }
-    for (const id of ['relayServerUrl', 'code', 'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'autoUpdate']) {
+    for (const id of ['relayServerUrl', 'code', 'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'sidecarAutoUpdate']) {
       $(id).disabled = state.loading || state.saving || !state.writable
     }
     for (const id of ['code-toggle', 'code-regenerate', 'relayOnly']) {
@@ -1123,7 +1123,7 @@
         renderActions()
       })
     }
-    for (const name of ['relayOnly', 'magpieWebEnabled', 'magpieWebAutoStart', 'autoUpdate']) {
+    for (const name of ['relayOnly', 'magpieWebEnabled', 'magpieWebAutoStart', 'sidecarAutoUpdate']) {
       $(name).addEventListener('click', () => {
         state.draft[name] = state.draft[name] !== true
         hideQr()

@@ -6,7 +6,7 @@
         relayServerUrl: ''
         relayOnly: false
         sidecarPath: ''
-        autoUpdate: true
+        sidecarAutoUpdate: true
         statePath: ''
         endpointId: ''
         pushGatewayUrl: ''
