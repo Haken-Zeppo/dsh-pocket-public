@@ -11,7 +11,7 @@ window.__ModuleLoader__.load({
     /** 配置中心写回的主机配置字段；其余字段由插件和外部配置维护。 */
     const CONFIG_FIELDS = [
       'enabled', 'relayServerUrl', 'relayOnly', 'code',
-      'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart',
+      'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'sidecarAutoUpdate',
     ]
 
     const messages = {

@@ -146,6 +146,7 @@ async function fixture(options = {}) {
     getFileRoot: () => root,
     getAllowAllDirectories: options.getAllowAllDirectories,
     onPeerSeen: options.onPeerSeen,
+    onPeerInfo: options.onPeerInfo,
     getHostInfo: options.getHostInfo ?? (() => ({ name: 'Test PC', webPort: targetPort, fileRoot: root, endpointId: 'test-endpoint' })),
     getLoginUrl: () => 'http://127.0.0.1/login?token=secret-login-token',
     getMagpieLoginKey: options.getMagpieLoginKey ?? (() => null),
@@ -558,6 +559,34 @@ test('capability negotiation enables gzip on data frames', async () => {
       candidate.type === TYPE_DATA && candidate.streamId === 3 && candidate.compressed,
     )
     assert.deepEqual(frame.payload, payload)
+  } finally {
+    await cleanup()
+  }
+})
+
+test('capability message reports phone device info to the host', async () => {
+  const reported = []
+  const { broker, cleanup } = await fixture({
+    onPeerInfo: (peerId, device) => reported.push({ peerId, device }),
+  })
+  try {
+    const conn = fakeConnection()
+    conn.peerId = 'phone-model'
+    broker.accept(conn)
+    conn.onText(JSON.stringify({
+      type: 'pocket-capability',
+      v: 1,
+      compress: true,
+      device: { model: 'Xiaomi 14 Pro', osVersion: 'Android 14 (API 34)', appVersion: '0.2.3' },
+    }))
+    await takeJson(conn, value => value.type === 'pocket-capability-ack')
+    assert.equal(reported.length, 1)
+    assert.equal(reported[0].peerId, 'phone-model')
+    assert.deepEqual(reported[0].device, {
+      model: 'Xiaomi 14 Pro',
+      osVersion: 'Android 14 (API 34)',
+      appVersion: '0.2.3',
+    })
   } finally {
     await cleanup()
   }

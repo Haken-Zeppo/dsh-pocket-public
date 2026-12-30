@@ -61,7 +61,7 @@ test('跳过当前进程自身并容忍未知可执行路径', () => {
   assert.deepEqual(stale, [505])
 })
 
-test('大小写与分隔符差异仍视为同一可执行文件', () => {
+test('大小写与分隔符差异仍视为同一可执行文件', { skip: process.platform !== 'win32' }, () => {
   const rows = [
     { pid: 606, ppid: 1, executable: exe.replace(/\\/g, '/').toUpperCase() },
   ]

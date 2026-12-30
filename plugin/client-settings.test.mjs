@@ -43,7 +43,7 @@ const client = loadLauncher()
 test('the saved payload fields cover the host config owned by the configuration center', () => {
   assert.deepEqual([...client.CONFIG_FIELDS], [
     'enabled', 'relayServerUrl', 'relayOnly', 'code',
-    'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart',
+    'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'sidecarAutoUpdate',
   ])
   assert.ok(!client.CONFIG_FIELDS.includes('accountTrustSameAccount'))
   assert.ok(!client.CONFIG_FIELDS.includes('targetHost'))
@@ -146,12 +146,20 @@ test('standalone UI wires the pairing, device, and config API contract', () => {
   assert.ok(!/\bconsole\.(log|debug|info)\b/.test(uiJs), 'no debug logging in the config UI')
 })
 
-test('configuration page has three sections and loads the served styles and script', () => {
-  for (const needle of ['data-section="pair"', 'data-section="devices"', 'data-section="advanced"', '/__dsh-pocket/ui/styles.css', '/__dsh-pocket/ui/app.js', 'viewport-fit=cover', 'id="back-to-dsh"']) {
+test('configuration page has four sections and loads the served styles and script', () => {
+  for (const needle of ['data-section="pair"', 'data-section="devices"', 'data-section="advanced"', 'data-section="guide"', 'dsh-pocket-relay/install/install.sh', 'dsh-pocket-relay/install/README.md', '/__dsh-pocket/ui/styles.css', '/__dsh-pocket/ui/app.js', 'viewport-fit=cover', 'id="back-to-dsh"']) {
     assert.ok(uiHtml.includes(needle), needle)
   }
   assert.ok(uiJs.includes('backToDsh'))
   assert.ok(uiJs.includes('leaveConfigCenter'))
+  assert.ok(uiJs.includes("candidate === 'guide'"))
+  for (const key of ['navGuide', 'guideTitle', 'guideIntro', 'guideStep1Title', 'guideStep1Body', 'guideStep2Title', 'guideStep3Title', 'guideInstallDocs', 'guideOpenRelease']) {
+    assert.ok(uiJs.split(`${key}:`).length - 1 >= 2, `${key} in both locales`)
+  }
+  for (const key of ['phoneModel', 'osVersion', 'appVersion', 'deviceUnknown']) {
+    assert.ok(uiJs.split(`${key}:`).length - 1 >= 2, `${key} in both locales`)
+    assert.ok(uiJs.includes(`t('${key}')`), `renders ${key}`)
+  }
 })
 
 test('configuration stylesheet carries the finesse stamp and accessibility backstops', () => {

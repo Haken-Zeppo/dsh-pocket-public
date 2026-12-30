@@ -237,9 +237,22 @@ function parsePhoneRegistry(raw) {
       allowAllDirectories: item.allowAllDirectories === true,
       firstSeen: typeof item.firstSeen === 'string' ? item.firstSeen : '',
       lastSeen: typeof item.lastSeen === 'string' ? item.lastSeen : '',
+      device: normalizePhoneDevice(item.device),
     })
   }
   return entries
+}
+
+function normalizePhoneDevice(raw) {
+  if (!raw || typeof raw !== 'object') return {}
+  const device = {}
+  for (const key of ['model', 'osVersion', 'appVersion']) {
+    const value = raw[key]
+    if (typeof value !== 'string') continue
+    const trimmed = value.trim().slice(0, 80)
+    if (trimmed) device[key] = trimmed
+  }
+  return device
 }
 
 /** 扫码配对链接：与设置页本地生成的格式保持一致，exp 为毫秒时间戳。 */
@@ -373,6 +386,7 @@ export function apply(ctx, config = {}) {
         allowAllDirectories: allowAllDirectoriesPhones.includes(id),
         firstSeen: entry?.firstSeen || '',
         lastSeen: entry?.lastSeen || '',
+        device: entry?.device || {},
       })
     }
     phoneRegistry = next
@@ -402,7 +416,7 @@ export function apply(ctx, config = {}) {
         entry.allowAllDirectories = list.includes(id)
         if (names[id]) entry.name = names[id]
       } else {
-        byId.set(id, { id, name: names[id] || '', allowAllDirectories: list.includes(id), firstSeen: '', lastSeen: '' })
+        byId.set(id, { id, name: names[id] || '', allowAllDirectories: list.includes(id), firstSeen: '', lastSeen: '', device: {} })
       }
     }
     for (const entry of byId.values()) entry.allowAllDirectories = list.includes(entry.id)
@@ -419,19 +433,22 @@ export function apply(ctx, config = {}) {
       online: online.has(entry.id),
       firstSeen: entry.firstSeen || '',
       lastSeen: entry.lastSeen || '',
+      device: entry.device || {},
     }))
   }
 
   /** 已鉴权手机每次连上时更新注册表；跨会话保留首次与最近连接时间。 */
-  function recordPeerSeen(peerId) {
+  function recordPeerSeen(peerId, device) {
     if (!validPhoneId(peerId)) return
     const now = new Date().toISOString()
     const { allowAllDirectoriesPhones, phoneNames } = phoneSettings()
+    const reported = normalizePhoneDevice(device)
     let entry = phoneRegistry.find(item => item.id === peerId)
     if (entry) {
       entry.lastSeen = now
       if (phoneNames[peerId]) entry.name = phoneNames[peerId]
       entry.allowAllDirectories = allowAllDirectoriesPhones.includes(peerId)
+      if (Object.keys(reported).length) entry.device = { ...(entry.device || {}), ...reported }
     } else {
       entry = {
         id: peerId,
@@ -439,6 +456,7 @@ export function apply(ctx, config = {}) {
         allowAllDirectories: allowAllDirectoriesPhones.includes(peerId),
         firstSeen: now,
         lastSeen: now,
+        device: reported,
       }
       phoneRegistry.push(entry)
     }
@@ -934,6 +952,7 @@ export function apply(ctx, config = {}) {
       getFileRoot: () => settings.fileRoot,
       getAllowAllDirectories: peerId => normalizePhoneIdList(readVolatile('allowAllDirectoriesPhones', [])).includes(peerId),
       onPeerSeen: peerId => recordPeerSeen(peerId),
+      onPeerInfo: (peerId, device) => recordPeerSeen(peerId, device),
       getHostInfo: async peerId => {
         const info = await buildHostInfo(peerId)
         lastBroadcastMagpie = { available: info.magpieWebAvailable, port: info.magpieWebPort }

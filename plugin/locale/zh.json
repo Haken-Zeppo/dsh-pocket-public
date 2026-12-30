@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSH Pocket 桥接",
-    "description": "在 DSH 内运行，把本机 DSH Web GUI 通过端到端加密的 QUIC 隧道交给已配对的 DSH Pocket 手机：直连优先，自建 DSH Pocket Relay 兜底。支持扫码配对、限定目录的文件浏览与传输、Magpie Web 入口和手机通知。在「设置 → DSH Pocket」或插件行配置入口填写中继地址并一键生成配对码；不读取会话正文与 DSH 登录凭据。",
+    "description": "在 DSH 内运行，把本机 DSH Web GUI 通过端到端加密的 QUIC 隧道交给已配对的 DSH Pocket 手机：直连优先，自建 DSH Pocket Relay 兜底；支持扫码配对、限定目录的文件浏览与传输、Magpie Web 入口和手机通知，不读取会话正文与 DSH 登录凭据。用法：先在自有 Linux 服务器执行 curl -fsSL https://raw.githubusercontent.com/Haken-Zeppo/dsh-pocket-public/main/dsh-pocket-relay/install/install.sh -o install.sh 与 sudo bash install.sh --domain relay.example.com（放行 TCP 80/443、UDP 7842/3478/3479），再在「设置 → DSH Pocket」或插件行配置入口填中继根地址并点「一键配对并显示二维码」，手机安装 DSH Pocket（https://admin.hakeno.xyz/release）扫码绑定。配置中心「使用指南」页提供完整步骤与安装文档入口；项目不内置公共中继。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

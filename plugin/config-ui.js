@@ -12,6 +12,7 @@
       navPair: 'Pairing',
       navDevices: 'Paired phones',
       navAdvanced: 'Advanced',
+      navGuide: 'Guide',
       endpointId: 'Endpoint ID',
       notReady: 'Not ready yet',
       statusReady: 'Bridge on, endpoint ready',
@@ -38,6 +39,10 @@
       offline: 'Offline',
       firstSeen: 'First seen',
       lastSeen: 'Last seen',
+      phoneModel: 'Phone model',
+      osVersion: 'System',
+      appVersion: 'App version',
+      deviceUnknown: 'Device details appear after the phone connects.',
       unknown: 'Unknown',
       unnamedPhone: 'Unnamed phone',
       rename: 'Rename',
@@ -72,6 +77,19 @@
       magpieWebPortHint: 'Checked first during discovery. Defaults to 3430.',
       magpieWebAutoStart: 'Start Magpie Web when not running',
       magpieWebAutoStartHint: 'Start a local instance on demand when the phone opens Magpie.',
+      sidecarAutoUpdate: 'Auto-update Sidecar',
+      sidecarAutoUpdateHint: 'Check for signed Sidecar releases on startup and apply them automatically.',
+      guideTitle: 'How to use DSH Pocket',
+      guideIntro: 'No public Relay is bundled. Deploy your own DSH Pocket Relay, then pair it with your phone by QR code.',
+      guideStep1Title: '1. Deploy a Relay on your Linux server',
+      guideStep1Body: 'Point a domain at the server public IP and open TCP 80/443 plus UDP 7842, 3478, 3479 (80 for certificate issuance, 443 for HTTPS and /relay, UDP for QAD and STUN). The default native mode uses systemd and Caddy; add --docker for containers.',
+      guideStep1Note: 'The installer prints the Relay URL https://<domain> and upgrade/uninstall commands. Wait for DNS to propagate before certificate issuance.',
+      guideStep2Title: '2. Pair in this plugin',
+      guideStep2Body: 'Open “Pairing”, enter the Relay root URL printed by the installer (for example https://relay.example.com, without /api), and click “Enable and show QR code”.',
+      guideStep3Title: '3. Scan on your phone',
+      guideStep3Body: 'Install DSH Pocket on your phone, tap “Bind a device” and scan the QR code. You can then open the DSH Web GUI, browse and transfer files, use Magpie Web, and receive session notifications. Direct connections are preferred, with Relay as fallback.',
+      guideInstallDocs: 'Relay installation guide',
+      guideOpenRelease: 'Android release page',
       checkTitle: 'Save check',
       checkPass: 'All checks passed. Ready to save.',
       checkFail: '{count} field(s) need attention before saving.',
@@ -131,6 +149,7 @@
       navPair: '配对连接',
       navDevices: '已绑定手机',
       navAdvanced: '高级设置',
+      navGuide: '使用指南',
       endpointId: '端点 ID',
       notReady: '尚未就绪',
       statusReady: '桥接已开启，端点已就绪',
@@ -157,6 +176,10 @@
       offline: '离线',
       firstSeen: '首次连接',
       lastSeen: '最近连接',
+      phoneModel: '手机型号',
+      osVersion: '系统版本',
+      appVersion: '客户端版本',
+      deviceUnknown: '手机连接后显示设备信息。',
       unknown: '暂无记录',
       unnamedPhone: '未命名手机',
       rename: '重命名',
@@ -191,6 +214,19 @@
       magpieWebPortHint: '自动探测时最先检查的端口，默认 3430。',
       magpieWebAutoStart: '未运行时自动启动 Magpie Web',
       magpieWebAutoStartHint: '没有可用实例时，在手机打开 Magpie 自动拉起本机服务。',
+      sidecarAutoUpdate: '自动更新 Sidecar',
+      sidecarAutoUpdateHint: '启动时检查已签名的 Sidecar 更新并自动应用。',
+      guideTitle: '使用指南',
+      guideIntro: '项目不内置公共中继。先部署自己的 DSH Pocket Relay，再与手机扫码配对。',
+      guideStep1Title: '1. 在自有 Linux 服务器一键部署中继',
+      guideStep1Body: '域名解析指向服务器公网 IP，放行 TCP 80/443 与 UDP 7842、3478、3479（80 用于证书签发，443 为 HTTPS 与 /relay，UDP 用于 QAD 和 STUN）。默认 systemd + Caddy，不需要 Docker；加 --docker 走容器。',
+      guideStep1Note: '安装完成后输出中继地址 https://<域名> 与升级/卸载命令。证书签发前需先让域名解析生效。',
+      guideStep2Title: '2. 在插件中配对',
+      guideStep2Body: '打开「配对连接」，填入安装输出的中继根地址（如 https://relay.example.com，不带 /api），点「一键配对并显示二维码」。',
+      guideStep3Title: '3. 手机扫码绑定',
+      guideStep3Body: '在手机安装 DSH Pocket 后点「绑定设备」扫码。之后可打开 DSH Web GUI、浏览和传输文件、访问 Magpie Web 并接收会话通知；直连可用时自动走直连，否则经中继。',
+      guideInstallDocs: '中继安装文档',
+      guideOpenRelease: 'Android 发布页',
       checkTitle: '保存检查',
       checkPass: '配置校验通过，可以保存。',
       checkFail: '有 {count} 项需要修正后才能保存。',
@@ -251,10 +287,11 @@
     magpieWebEnabled: true,
     magpieWebPort: 3430,
     magpieWebAutoStart: true,
+    sidecarAutoUpdate: true,
   }
   const CONFIG_FIELDS = [
     'enabled', 'relayServerUrl', 'relayOnly', 'code',
-    'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart',
+    'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'sidecarAutoUpdate',
   ]
   const PLACEHOLDER_CODE = 'CHANGE-ME-SECRET'
   const DRAFT_KEY = 'dsh-pocket-config-draft'
@@ -297,6 +334,7 @@
       magpieWebEnabled: source.magpieWebEnabled !== false,
       magpieWebPort: String(source.magpieWebPort ?? defaults.magpieWebPort),
       magpieWebAutoStart: source.magpieWebAutoStart !== false,
+      sidecarAutoUpdate: source.sidecarAutoUpdate !== false,
     }
   }
 
@@ -312,6 +350,7 @@
       magpieWebEnabled: draft.magpieWebEnabled === true,
       magpieWebPort: Number(draft.magpieWebPort),
       magpieWebAutoStart: draft.magpieWebAutoStart !== false,
+      sidecarAutoUpdate: draft.sidecarAutoUpdate !== false,
     }
   }
 
@@ -508,10 +547,11 @@
       ['relayOnly', draft.relayOnly],
       ['magpieWebEnabled', draft.magpieWebEnabled],
       ['magpieWebAutoStart', draft.magpieWebAutoStart],
+      ['sidecarAutoUpdate', draft.sidecarAutoUpdate],
     ]) {
       $(id).setAttribute('aria-checked', value === true ? 'true' : 'false')
     }
-    for (const id of ['relayServerUrl', 'code', 'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart']) {
+    for (const id of ['relayServerUrl', 'code', 'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'sidecarAutoUpdate']) {
       $(id).disabled = state.loading || state.saving || !state.writable
     }
     for (const id of ['code-toggle', 'code-regenerate', 'relayOnly']) {
@@ -677,6 +717,26 @@
       head.append(titleWrap, node('span', `badge ${phone.online === true ? 'badge--online' : 'badge--offline'}`, t(phone.online === true ? 'online' : 'offline')))
       card.append(head)
 
+      const device = phone.device && typeof phone.device === 'object' ? phone.device : {}
+      const meta = node('div', 'device-meta')
+      const metaItems = [
+        [t('phoneModel'), device.model],
+        [t('osVersion'), device.osVersion],
+        [t('appVersion'), device.appVersion],
+      ].filter(([, value]) => typeof value === 'string' && value.trim())
+      if (metaItems.length) {
+        for (const [label, value] of metaItems) {
+          const item = node('span', 'device-meta-item')
+          const caption = node('span', '', `${label}: `)
+          caption.append(node('strong', '', value))
+          item.append(caption)
+          meta.append(item)
+        }
+      } else {
+        meta.append(node('span', 'device-meta-empty', t('deviceUnknown')))
+      }
+      card.append(meta)
+
       const times = node('div', 'device-times')
       const first = node('span', '', `${t('firstSeen')}: `)
       first.append(node('strong', '', formatTime(phone.firstSeen)))
@@ -837,7 +897,7 @@
     const query = new URLSearchParams(location.search).get('section')
     const hash = location.hash.replace(/^#/, '')
     for (const candidate of [query, hash]) {
-      if (candidate === 'pair' || candidate === 'devices' || candidate === 'advanced') return candidate
+      if (candidate === 'pair' || candidate === 'devices' || candidate === 'advanced' || candidate === 'guide') return candidate
     }
     return 'pair'
   }
@@ -1031,6 +1091,7 @@
       else if (state.draft.relayServerUrl.trim()) void pairNow()
       else $('relayServerUrl').focus()
     })
+    $('guide-go-pair').addEventListener('click', () => switchSection('pair'))
     $('code-toggle').addEventListener('click', () => {
       state.showCode = !state.showCode
       renderFields()
@@ -1062,7 +1123,7 @@
         renderActions()
       })
     }
-    for (const name of ['relayOnly', 'magpieWebEnabled', 'magpieWebAutoStart']) {
+    for (const name of ['relayOnly', 'magpieWebEnabled', 'magpieWebAutoStart', 'sidecarAutoUpdate']) {
       $(name).addEventListener('click', () => {
         state.draft[name] = state.draft[name] !== true
         hideQr()

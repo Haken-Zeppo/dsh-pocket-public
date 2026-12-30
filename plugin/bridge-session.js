@@ -839,6 +839,13 @@ export function createBridgeSessionBroker(options) {
             compressEnabled = true
             sendText({ type: 'pocket-capability-ack', v: 1, compress: true })
           }
+          if (data.device && typeof data.device === 'object' && !Array.isArray(data.device)) {
+            try {
+              options.onPeerInfo?.(conn.peerId, data.device)
+            } catch (error) {
+              options.logger?.warn?.('DSH Pocket Relay peer info hook failed: %s', error?.message || String(error))
+            }
+          }
           break
         }
         case 'file-list': void handleFileList(data); break

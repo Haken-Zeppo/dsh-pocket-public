@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DSH Pocket Bridge",
-    "description": "Runs inside DSH and exposes the local DSH Web GUI to paired DSH Pocket phones over an end-to-end encrypted QUIC tunnel: direct connection first, with your self-hosted DSH Pocket Relay as fallback. Includes QR pairing, file browsing and transfer within a configured root, a Magpie Web entry, and phone notifications. Open Settings → DSH Pocket or the plugin row configuration to set the Relay URL and generate a pairing code; session content and DSH login credentials stay on this machine.",
+    "description": "Runs inside DSH and exposes the local DSH Web GUI to paired DSH Pocket phones over an end-to-end encrypted QUIC tunnel: direct connection first, with your self-hosted DSH Pocket Relay as fallback. Includes QR pairing, file browsing and transfer within a configured root, a Magpie Web entry, and phone notifications; session content and DSH login credentials stay on this machine. How to use: deploy a Relay on your Linux server with curl -fsSL https://raw.githubusercontent.com/Haken-Zeppo/dsh-pocket-public/main/dsh-pocket-relay/install/install.sh -o install.sh and sudo bash install.sh --domain relay.example.com (open TCP 80/443 and UDP 7842/3478/3479), then open Settings → DSH Pocket or the plugin row configuration, enter the Relay root URL, and click “Enable and show QR code”. Install DSH Pocket on your phone (https://admin.hakeno.xyz/release) and scan the code. The configuration center’s Guide section has the full steps and installation docs; no public Relay is bundled.",
     "detail": "docs/DETAIL.md"
   }
 }

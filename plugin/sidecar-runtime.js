@@ -43,6 +43,7 @@ export function startSidecarRuntime(options) {
     getFileRoot: options.getFileRoot,
     getAllowAllDirectories: options.getAllowAllDirectories,
     onPeerSeen: options.onPeerSeen,
+    onPeerInfo: options.onPeerInfo,
     getHostInfo: async peerId => ({
       ...((await options.getHostInfo?.(peerId)) ?? {}),
       endpointId: state.endpointId,

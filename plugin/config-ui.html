@@ -69,6 +69,14 @@
             </svg>
             <span data-i18n="navAdvanced">高级设置</span>
           </button>
+          <button type="button" class="rail-item" data-nav="guide" aria-controls="section-guide">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 2A10 10 0 1 0 12 22A10 10 0 1 0 12 2Z"/>
+              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+              <path d="M12 17h.01"/>
+            </svg>
+            <span data-i18n="navGuide">使用指南</span>
+          </button>
           <div class="rail-foot">
             <span class="rail-foot-label" data-i18n="endpointId">端点 ID</span>
             <code class="rail-endpoint" id="rail-endpoint"></code>
@@ -216,6 +224,45 @@
                 <p class="hint" id="hint-magpieWebAutoStart" data-i18n="magpieWebAutoStartHint">没有可用实例时，在手机打开 Magpie 自动拉起本机服务。</p>
               </div>
               <button type="button" class="switch" id="magpieWebAutoStart" role="switch" aria-labelledby="label-magpieWebAutoStart" aria-describedby="hint-magpieWebAutoStart"><span class="switch-thumb"></span></button>
+            </div>
+
+            <div class="switch-row" id="field-sidecarAutoUpdate">
+              <div class="switch-copy">
+                <span class="label" id="label-sidecarAutoUpdate" data-i18n="sidecarAutoUpdate">自动更新 Sidecar</span>
+                <p class="hint" id="hint-sidecarAutoUpdate" data-i18n="sidecarAutoUpdateHint">启动时检查已签名的 Sidecar 更新并自动应用。</p>
+              </div>
+              <button type="button" class="switch" id="sidecarAutoUpdate" role="switch" aria-labelledby="label-sidecarAutoUpdate" aria-describedby="hint-sidecarAutoUpdate"><span class="switch-thumb"></span></button>
+            </div>
+          </section>
+
+          <section class="panel" id="section-guide" data-section="guide" aria-labelledby="guide-heading" hidden>
+            <div class="panel-head">
+              <h2 id="guide-heading" data-i18n="guideTitle">使用指南</h2>
+              <p data-i18n="guideIntro">项目不内置公共中继。先部署自己的 DSH Pocket Relay，再与手机扫码配对。</p>
+            </div>
+
+            <ol class="guide-steps">
+              <li class="guide-step">
+                <strong data-i18n="guideStep1Title">1. 在自有 Linux 服务器一键部署中继</strong>
+                <p data-i18n="guideStep1Body">域名解析指向服务器公网 IP，放行 TCP 80/443 与 UDP 7842、3478、3479（80 用于证书签发，443 为 HTTPS 与 /relay，UDP 用于 QAD 和 STUN）。默认 systemd + Caddy，不需要 Docker；加 --docker 走容器。</p>
+                <pre class="guide-code mono"><code>curl -fsSL https://raw.githubusercontent.com/Haken-Zeppo/dsh-pocket-public/main/dsh-pocket-relay/install/install.sh -o install.sh
+sudo bash install.sh --domain relay.example.com --email you@example.com</code></pre>
+                <p class="hint" data-i18n="guideStep1Note">安装完成后输出中继地址 https://&lt;域名&gt; 与升级/卸载命令。证书签发前需先让域名解析生效。</p>
+              </li>
+              <li class="guide-step">
+                <strong data-i18n="guideStep2Title">2. 在插件中配对</strong>
+                <p data-i18n="guideStep2Body">打开「配对连接」，填入安装输出的中继根地址（如 https://relay.example.com，不带 /api），点「一键配对并显示二维码」。</p>
+              </li>
+              <li class="guide-step">
+                <strong data-i18n="guideStep3Title">3. 手机扫码绑定</strong>
+                <p data-i18n="guideStep3Body">在手机安装 DSH Pocket 后点「绑定设备」扫码。之后可打开 DSH Web GUI、浏览和传输文件、访问 Magpie Web 并接收会话通知；直连可用时自动走直连，否则经中继。</p>
+              </li>
+            </ol>
+
+            <div class="btn-row guide-links">
+              <a class="btn btn--ghost" href="https://github.com/Haken-Zeppo/dsh-pocket-public/blob/main/dsh-pocket-relay/install/README.md" target="_blank" rel="noopener noreferrer" data-i18n="guideInstallDocs">中继安装文档</a>
+              <a class="btn btn--ghost" href="https://admin.hakeno.xyz/release" target="_blank" rel="noopener noreferrer" data-i18n="guideOpenRelease">Android 发布页</a>
+              <button type="button" class="btn btn--ghost" id="guide-go-pair" data-i18n="goPair">去配对</button>
             </div>
           </section>
 
