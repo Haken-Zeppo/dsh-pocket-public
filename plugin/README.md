@@ -16,7 +16,7 @@ DSH Pocket Bridge 是 DSH 的桌面插件。它把当前 DSH Web GUI 暴露给�
 
 不需要登录账号，也没有密码输入框。配对码默认由本机随机生成 26 位；需要更换时在「高级设置」里点 **重新生成配对码**，旧码立即失效。
 
-「高级设置」默认收起，包含：配对码、只走中继、设备名称、文件根目录、DSH Web GUI 备用端口、Magpie Web 开关、优先端口与自动启动开关。
+「高级设置」默认收起，包含：配对码、只走中继、设备名称、文件根目录、DSH Web GUI 备用端口、Magpie Web 开关、优先端口、自动启动与自动更新开关。
 
 保存并启用后，插件会在 `127.0.0.1` 的随机端口启动仅回环、一次性 token 的 WebSocket 桥，然后启动 `bin/<platform>-<arch>/dsh-pocket-sidecar`。sidecar 从服务器的 `/api/v1/health` 取得 Relay、QAD、STUN 与固定证书配置，用持久端点身份接受通过配对码鉴权的手机。端点身份就绪后，插件把 `endpointId` 写入当前 profile。启动前插件会先结束上一次运行残留、父进程已退出的同名 sidecar；sidecar 也会在父进程关闭 stdin（进程退出）时自行结束，避免旧端点进程与新桥并存。
 
@@ -37,6 +37,7 @@ DSH Pocket Bridge 是 DSH 的桌面插件。它把当前 DSH Web GUI 暴露给�
         relayServerUrl: ''
         relayOnly: false
         sidecarPath: ''
+        autoUpdate: true
         statePath: ''
         endpointId: ''
         pushGatewayUrl: ''
@@ -64,6 +65,7 @@ DSH Pocket Bridge 是 DSH 的桌面插件。它把当前 DSH Web GUI 暴露给�
   - 对某台手机开启「允许访问所有目录」后，该手机的浏览、下载与上传不再限制在 `fileRoot` 内；关闭后立即恢复限制。该权限只影响文件访问范围，不改变配对码或 DSH 登录权限。
   - 解除绑定会把它从 `<statePath>.trusted.json` 白名单移除并断开当前会话，下次连接需要重新扫码或输入配对码。
 - `targetPort` 仅在无法自动检测时作为备用值。
+- `autoUpdate` 控制插件本体与 sidecar 的统一自动更新：启动时检查 npm 上的插件新版本与签名 manifest 中的 sidecar 资产，有新版本时自动应用；本地路径或 Git 安装的插件只更新 sidecar，不自动替换插件代码。
 - `sidecarPath`、`statePath` 可覆盖随包 sidecar 和持久身份文件的位置。默认身份文件为 `~/.dsh-pocket/endpoint.secret`，健康缓存为同目录的 `endpoint.secret.health.json`。
 - `pushGatewayUrl`、`pushGatewayToken`、`pushGatewayEndpointId` 三项齐全时，`notify-alert` 会另报 Push Gateway 的 `/api/v1/push/event`；`pushGatewayEndpointId` 留空时依次用 `endpointId` 和 sidecar 就绪后的端点 ID。缺任一项时 no-op，上报失败不影响本地隧道通知。
 - `magpieWebEnabled` 默认开启：插件自动探测本机 Magpie Web、匹配登录 key，并向手机上报真实可用状态；可用状态变化时会主动推给已连接的手机，不用重连。

@@ -12,6 +12,7 @@ import { createMagpieAuto } from './magpie-auto.js'
 import { workspaceRoots } from './bridge-session.js'
 import { createQrSvg } from './qrcode.js'
 import { updateSidecarIfAvailable } from './sidecar-update.js'
+import { updatePluginIfAvailable } from './plugin-update.js'
 import { recordPluginLaunch } from './usage-report.js'
 
 export const Config = z.object({
@@ -19,7 +20,8 @@ export const Config = z.object({
   relayServerUrl: z.string().default('').volatile(),
   relayOnly: z.boolean().default(false).volatile(),
   sidecarPath: z.string().default('').volatile(),
-  sidecarAutoUpdate: z.boolean().default(true).volatile(),
+  autoUpdate: z.boolean().default(true).volatile(),
+  sidecarAutoUpdate: z.boolean().optional().volatile(),
   statePath: z.string().default('').volatile(),
   endpointId: z.string().default('').volatile(),
   pushGatewayUrl: z.string().default('').volatile(),
@@ -146,7 +148,7 @@ function readConfig(config, fallbackFileRoot = os.homedir()) {
     relayServerUrl,
     relayOnly,
     sidecarPath,
-    sidecarAutoUpdate: config.sidecarAutoUpdate !== false,
+    autoUpdate: config.autoUpdate !== undefined ? config.autoUpdate !== false : config.sidecarAutoUpdate !== false,
     statePath,
   }
 }
@@ -167,7 +169,7 @@ function snapshotConfig(config = {}) {
     relayServerUrl: read('relayServerUrl', ''),
     relayOnly: read('relayOnly', false),
     sidecarPath: read('sidecarPath', ''),
-    sidecarAutoUpdate: read('sidecarAutoUpdate', true),
+    autoUpdate: read('autoUpdate', read('sidecarAutoUpdate', true)) !== false,
     statePath: read('statePath', ''),
     code: read('code', ''),
     targetHost: read('targetHost', '127.0.0.1'),
@@ -909,7 +911,7 @@ export function apply(ctx, config = {}) {
       }
     }
 
-    if (!settings.sidecarPath && settings.sidecarAutoUpdate !== false) {
+    if (!settings.sidecarPath && settings.autoUpdate !== false) {
       try {
         const update = await updateSidecarIfAvailable({
           currentVersion: pluginVersion(),
@@ -984,6 +986,19 @@ export function apply(ctx, config = {}) {
       }
       log.info('DSH Pocket Relay endpoint ready: %s', ready.endpointId)
       scheduleEndpointPersistence(ready.endpointId)
+      if (settings.autoUpdate !== false) {
+        void updatePluginIfAvailable({
+          pluginManager: ctx.get?.('pluginManager'),
+          name: '@haken0302/dsh-pocket-bridge',
+          currentVersion: pluginVersion(),
+          stateFile: path.join(path.dirname(settings.statePath), 'plugin-update-state.json'),
+        }).then(result => {
+          if (result.status === 'updated') log.info('DSH Pocket plugin updated to %s', result.version)
+          else if (result.status === 'failed') log.warn('DSH Pocket plugin update failed: %s', result.reason || 'unknown')
+        }).catch(error => {
+          log.warn('DSH Pocket plugin update failed: %s', error?.message || String(error))
+        })
+      }
     } catch (error) {
       if (!stopped && generation === runId) {
         log.warn('DSH Pocket Relay transport unavailable: %s', error?.message || String(error))

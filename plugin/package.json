@@ -1,6 +1,6 @@
 {
   "name": "@haken0302/dsh-pocket-bridge",
-  "version": "0.2.4",
+  "version": "0.2.5",
   "type": "module",
   "description": "DSH Pocket Bridge exposes the local DSH Web GUI and scoped files to paired DSH Pocket phones over an end-to-end encrypted QUIC tunnel (direct or via DSH Pocket Relay), with QR pairing, Magpie Web access, and phone notifications.",
   "repository": "https://github.com/Haken-Zeppo/dsh-pocket-public",
@@ -23,6 +23,8 @@
     "sidecar-runtime.js",
     "sidecar-update.js",
     "sidecar-update.test.mjs",
+    "plugin-update.js",
+    "plugin-update.test.mjs",
     "usage-report.js",
     "usage-report.test.mjs",
     "orphan-sidecars.js",

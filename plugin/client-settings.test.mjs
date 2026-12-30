@@ -43,7 +43,7 @@ const client = loadLauncher()
 test('the saved payload fields cover the host config owned by the configuration center', () => {
   assert.deepEqual([...client.CONFIG_FIELDS], [
     'enabled', 'relayServerUrl', 'relayOnly', 'code',
-    'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'sidecarAutoUpdate',
+    'deviceName', 'fileRoot', 'targetPort', 'magpieWebEnabled', 'magpieWebPort', 'magpieWebAutoStart', 'autoUpdate',
   ])
   assert.ok(!client.CONFIG_FIELDS.includes('accountTrustSameAccount'))
   assert.ok(!client.CONFIG_FIELDS.includes('targetHost'))
@@ -147,7 +147,7 @@ test('standalone UI wires the pairing, device, and config API contract', () => {
 })
 
 test('configuration page has four sections and loads the served styles and script', () => {
-  for (const needle of ['data-section="pair"', 'data-section="devices"', 'data-section="advanced"', 'data-section="guide"', 'dsh-pocket-relay/install/install.sh', 'dsh-pocket-relay/install/README.md', '/__dsh-pocket/ui/styles.css', '/__dsh-pocket/ui/app.js', 'viewport-fit=cover', 'id="back-to-dsh"']) {
+  for (const needle of ['data-section="pair"', 'data-section="devices"', 'data-section="advanced"', 'data-section="guide"', 'dsh-pocket-relay/install/install.sh', 'dsh-pocket-relay/install/README.md', 'id="autoUpdate"', '/__dsh-pocket/ui/styles.css', '/__dsh-pocket/ui/app.js', 'viewport-fit=cover', 'id="back-to-dsh"']) {
     assert.ok(uiHtml.includes(needle), needle)
   }
   assert.ok(uiJs.includes('backToDsh'))
@@ -159,6 +159,9 @@ test('configuration page has four sections and loads the served styles and scrip
   for (const key of ['phoneModel', 'osVersion', 'appVersion', 'deviceUnknown']) {
     assert.ok(uiJs.split(`${key}:`).length - 1 >= 2, `${key} in both locales`)
     assert.ok(uiJs.includes(`t('${key}')`), `renders ${key}`)
+  }
+  for (const key of ['autoUpdate', 'autoUpdateHint']) {
+    assert.ok(uiJs.split(`${key}:`).length - 1 >= 2, `${key} in both locales`)
   }
 })
 
